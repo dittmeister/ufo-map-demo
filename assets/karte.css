@@ -21,6 +21,8 @@
 .legende{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:4px;z-index:2}
 .legende span{display:flex;align-items:center;gap:7px}
 .legende i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legende .stark{font-weight:600}
+.legende .lz{color:var(--mut);font-size:11px;margin-top:4px}
 .kartenfehler{position:absolute;right:12px;bottom:12px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mut);max-width:260px;display:none}
 
 .liste{flex:1 1 340px;display:flex;flex-direction:column;overflow:hidden;height:min(72vh,760px);min-height:420px}
@@ -86,7 +88,8 @@
   .fk-zu{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:22px;border:0;background:var(--bg);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
   .fk-ort{display:block;font-family:var(--disp);font-size:20px;font-weight:600;padding-right:52px}
   .fk-m{color:var(--mut);font-size:14px;margin:2px 0 10px}
-  .fk-los{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+  .fk-los,.fk-los:hover,.fk-los:active,.fk-los:visited{color:#fff}
+  .fk-los{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
   .lk{touch-action:none}
   .lk{padding:8px 18px 12px;cursor:pointer;align-items:stretch}
   .lk .griff{display:block;width:40px;height:4px;border-radius:2px;background:#D4D4CE;margin:0 auto 6px}

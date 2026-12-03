@@ -3,13 +3,15 @@ import * as maplibregl from "./vendor/maplibre-gl.mjs";
 const STIL = "https://tiles.openfreemap.org/styles/positron";
 // Überkategorien: fassen die Bewertungen der GEP grob zusammen (keine eigene Einteilung)
 const KAT = {
-  himmel: { name: "Himmelskörper", farbe: "#2F5BD3" },
-  satellit: { name: "Satelliten", farbe: "#1F8A84" },
-  flug: { name: "Fluggeräte & Ballons", farbe: "#6B7280" },
-  licht: { name: "Lichteffekte", farbe: "#8B5CB8" },
-  sonst: { name: "Sonstige Erklärungen", farbe: "#9A9A92" },
-  offen: { name: "Noch nicht bewertet", farbe: "#B8560B" },
+  himmel: { name: "Himmelskörper", farbe: "#6F86C8" },
+  satellit: { name: "Satelliten", farbe: "#5FA39E" },
+  flug: { name: "Fluggeräte & Ballons", farbe: "#9298A3" },
+  licht: { name: "Lichteffekte", farbe: "#A58DC2" },
+  sonst: { name: "Sonstige Erklärungen", farbe: "#B5B5AC" },
+  offen: { name: "Noch nicht bewertet", farbe: "#E07B00" },
 };
+// Farbe auf der Karte: die spannenden Fälle (ungeklärt, offen) kräftig, alle erklärten gedeckt
+const FARBE = { ...Object.fromEntries(Object.entries(KAT).map(([k, v]) => [k, v.farbe])), ungeklaert: "#D3245C" };
 const STATUS = { geklaert: "Erklärung der GEP", ungeklaert: "Ungeklärt laut GEP", offen: "Noch nicht bewertet" };
 const ZEIT = { 30: "letzte 30 Tage", 365: "letzte 12 Monate", 1826: "letzte 5 Jahre" };
 const $ = (id) => document.getElementById(id);
@@ -39,7 +41,8 @@ $("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map(
   return `<optgroup label="${KAT[k].name}"><option value="k:${k}">Alle: ${KAT[k].name} (${anz((f) => f.kat === k)})</option>` +
     Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
 }).join("");
-$("legende").innerHTML = kats.map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
+$("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
+  `<span class="lz">Erklärt von der GEP:</span>` + kats.filter((k) => k !== "offen").map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
 
 function filterWerte() {
   return { s: $("fStatus").value, e: $("fErkl").value, z: $("fZeit").value, o: $("fOrt").value.trim() };
@@ -59,7 +62,7 @@ function aktiveFilter() {
   $("aktiv").innerHTML = a.map(([id, t]) => `<button data-f="${id}" aria-label="Filter ${esc(t)} entfernen">${esc(t)}<span aria-hidden="true">×</span></button>`).join("");
   $("filterAuf").textContent = a.length ? `Filter (${a.length})` : "Filter";
 }
-const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => ({ type: "Feature", properties: { id: f.id, kat: f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } })) });
+const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => ({ type: "Feature", properties: { id: f.id, kat: f.kat, c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } })) });
 
 // Karte – fällt auf einen schlichten Hintergrund zurück, wenn der Kartenserver nicht erreichbar ist
 let stil = STIL, mitText = true;
@@ -74,6 +77,7 @@ try {
     { id: "ll", type: "line", source: "laender", paint: { "line-color": "#FFFFFF", "line-width": 1.2 } }] };
 }
 const karte = new maplibregl.Map({ container: "karte", style: stil, center: [10.4, 51.15], zoom: handy.matches ? 4.6 : 5, minZoom: 4, maxZoom: 14,
+  fadeDuration: 0,   // Gruppenzahlen sofort wechseln, sonst steht beim Zoomen kurz die alte Zahl über den neuen Punkten
   attributionControl: { compact: true } });
 karte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
 const DICHTE_BIS = 7.5;   // Dichte (Heatmap) nur rausgezoomt; ab hier nur Gruppen und Punkte, nie beides zugleich
@@ -91,7 +95,7 @@ karte.on("load", () => {
   if (mitText) karte.addLayer({ id: "gruppen-zahl", type: "symbol", source: "punkte", filter: ["has", "point_count"],
     layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": "#14161B" } });
   karte.addLayer({ id: "einzel", type: "circle", source: "punkte", filter: ["!", ["has", "point_count"]], paint: {
-    "circle-color": ["match", ["get", "kat"], ...kats.flatMap((k) => [k, KAT[k].farbe]), "#999"],
+    "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
     "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
   // Ring um den ausgewählten Fall
   karte.addLayer({ id: "auswahl", type: "circle", source: "punkte", filter: ["==", ["get", "id"], ""], paint: {
@@ -125,7 +129,7 @@ function liste() {
     <button class="eintrag${f.id === auswahl ? " aktiv" : ""}" data-id="${f.id}">
       <span class="z1"><b>${esc(f.ort)}</b><small>${datum(f.datum)}</small></span>
       <small>${esc(f.land)} · ${f.zeit} Uhr</small>
-      <span><span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span></span>
+      <span><span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span></span>
     </button>`).join("") : `<p class="leer">Keine Sichtungen in diesem Ausschnitt. Herauszoomen oder Filter ändern.</p>`;
 }
 function zeige(id, fliegen) {
@@ -137,7 +141,7 @@ function zeige(id, fliegen) {
   if (handy.matches) {
     // Handy: Karte unten statt kleinem Fenster – großer Knopf, gut mit dem Daumen zu treffen
     $("fkInhalt").innerHTML = `<b class="fk-ort">${esc(f.ort)}</b><div class="fk-m">${esc(f.land)} · ${datum(f.datum)} · ${f.zeit} Uhr</div>
-      <span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><a class="fk-los" href="${link}">Fall und Himmel ansehen</a>`;
+      <span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span><a class="fk-los" href="${link}">Fall ansehen</a>`;
     const fk = $("fallkarte"); fk.classList.add("on"); fk.setAttribute("aria-hidden", "false");
     $("liste").classList.add("weg"); listeOffen(false);
     const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]);
@@ -146,7 +150,7 @@ function zeige(id, fliegen) {
   } else {
     if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5) });
     popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
-      `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><br><a href="${link}">Fall und Himmel ansehen →</a></div>`).addTo(karte);
+      `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span><br><a href="${link}">Fall ansehen →</a></div>`).addTo(karte);
     popup.on("close", () => { if (auswahl === id) abwaehlen(); });
   }
   document.querySelectorAll(".eintrag").forEach((e) => e.classList.toggle("aktiv", e.dataset.id === id));
@@ -190,6 +194,7 @@ function wischen(griff, fenster, { lage, ziel, tippen }) {
   let z = null, klickWeg = false;
   griff.addEventListener("pointerdown", (e) => {
     if (!handy.matches) return;
+    klickWeg = false;
     z = { y: e.clientY, t0: lage(), t: lage(), max: fenster.offsetHeight - KOPFHOEHE, zeit: e.timeStamp, bewegt: false, id: e.pointerId };
   });
   griff.addEventListener("pointermove", (e) => {

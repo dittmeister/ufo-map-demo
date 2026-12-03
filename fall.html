@@ -55,10 +55,34 @@
   .skycase p{margin:0;font-size:15px;line-height:1.6;color:#e6eaf1}
   .skycase .x{top:4px;right:4px}
   @media (max-width:640px){.skycase{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:55vh}}
-  .sky header{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:12px 16px 10px}
-  .sky header .zurueck{grid-row:span 2;font:inherit;font-size:14.5px;font-weight:600;min-height:42px;padding:6px 16px;border-radius:21px;border:1px solid #3a4352;background:#141a24;color:#eef2f8;cursor:pointer;white-space:nowrap}
+  .sky header{display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:start;padding:12px 16px 10px}
+  .sky header .zurueck{grid-column:2;grid-row:1 / span 2;font:inherit;font-size:14.5px;font-weight:600;min-height:42px;padding:6px 16px;border-radius:21px;border:1px solid #3a4352;background:#141a24;color:#eef2f8;cursor:pointer;white-space:nowrap}
   .sky header .zurueck:hover{background:#1d2532}
-  .sky header h2,.sky header .meta{grid-column:2;min-width:0}
+  .sky header h2,.sky header .meta{grid-column:1;min-width:0}
+  .sky .ctl{position:relative;z-index:2;margin-top:-16px;background:#161d2b;border-radius:18px 18px 0 0;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;padding:14px 18px calc(16px + env(safe-area-inset-bottom))}
+  .sky .zr{display:flex;align-items:center;justify-content:space-between}
+  .sky .rd{width:48px;height:48px;min-width:0;padding:0;border-radius:24px;border:1px solid #3a4352;background:#1d2534;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+  .sky .zeit{display:flex;flex-direction:column;align-items:center}
+  .sky .zeit output{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+  .sky .zeit span{font-size:12.5px;color:#ffb38a}
+  .sky .tb{flex:none;display:block}
+  .sky .leiste{position:relative;padding-bottom:20px;margin:0 12px}
+  .sky .leiste input{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:transparent;position:relative;z-index:1}
+  .sky .leiste input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2a3344}
+  .sky .leiste input::-moz-range-track{height:6px;border-radius:3px;background:#2a3344}
+  .sky .leiste input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:14px;background:#fff;border:3px solid #4fd1ff}
+  .sky .leiste input::-moz-range-thumb{width:22px;height:22px;border-radius:14px;background:#fff;border:3px solid #4fd1ff}
+  .sky .ticks{position:absolute;left:14px;right:14px;top:6px;bottom:0;pointer-events:none}
+  .sky .ticks span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:11px;color:#8792a5;white-space:nowrap}
+  .sky .ticks i{display:block;width:1px;height:20px;background:#4a5568;margin-bottom:2px}
+  .sky .ticks .null i{width:2px;background:#ff8a5c}
+  .sky .zo{position:absolute;right:12px;bottom:28px;z-index:3;font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid #3a4352;background:rgba(20,26,36,.88);color:#eef2f8;cursor:pointer}
+  @media (min-width:900px){
+    .sky .ctl{flex-direction:row;align-items:center;gap:24px;margin-top:0;border-radius:0;padding:12px 24px 14px}
+    .sky .zr{gap:14px;flex:none} .sky .zeit{min-width:96px}
+    .sky .tb{flex:1}
+    .sky .zo{bottom:14px}
+  }
   .skyhg{display:none}
   @media (min-width:900px){
     .sky{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 64px));height:min(900px,calc(100vh - 64px));border-radius:18px;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.5)}
@@ -67,7 +91,7 @@
 .fall{padding-top:24px;padding-bottom:8px}
 .zur{font-size:13.5px;color:var(--mut);text-decoration:none}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
-.fall .meta{color:var(--mut);margin:0 0 22px}
+.fall .meta{color:var(--mut);margin:0 0 22px} .fall .meta .nw{white-space:nowrap}
 .spalten{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
 .links{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .rechts{flex:1 1 340px;display:flex;flex-direction:column;gap:18px}
@@ -76,11 +100,15 @@
 .gepb h2{color:var(--gep)} .gepb .wert{font-family:var(--disp);font-size:24px;font-weight:600;margin:0 0 4px}
 .gepb p{margin:0;color:var(--mut);font-size:14px} .gepb .wert{color:var(--ink)}
 .beschr p{font-size:16px;line-height:1.7;margin:0}
-.himmelkarte{background:#0F1526;color:#F3F1E8;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.himmelkarte{background:#0F1526;color:#F3F1E8;border-radius:16px;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.hk-text{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.himmelkarte.hk-daemmerung{background:#272650} .himmelkarte.hk-daemmerung p{color:#E2E0F2}
+.himmelkarte.hk-tag{background:#DCEAF8;color:#17253D} .himmelkarte.hk-tag p{color:#24324A}
+.himmelkarte.hk-tag .btn{background:#17253D;color:#fff}
 .himmelkarte h2{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9AA3B5;font-family:var(--sans)}
 .himmelkarte p{margin:0;color:#D9DCE4;font-size:14px}
 .himmelkarte .btn{background:#F3F1E8;color:#0F1526}
-.vorschau{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;height:210px;border-radius:12px;overflow:hidden;cursor:pointer;background:#080c16}
+.vorschau{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;height:220px;border-radius:0;overflow:hidden;cursor:pointer;background:#080c16}
 .vorschau canvas{position:absolute;inset:0;width:100%;height:100%}
 .vorschau span{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#eef2f8;font-size:12px;padding:4px 10px;border-radius:12px}
 .vorschau:focus-visible{outline:2px solid #4fd1ff;outline-offset:2px}
@@ -111,12 +139,12 @@ dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
 <main class="wrap fall" id="inhalt"><p class="leer">Lade …</p></main>
 <p class="wrap foot">Bewertung und Fallbeschreibung: GEP e.V., UFO-Datenbank (ufo-db.com). Himmelsrechnung: eigene Berechnung mit Skyfield und JPL-Ephemeriden. Ort nur als Mittelpunkt des Postleitzahlgebiets.</p>
 <div class="sky" id="sky" role="dialog" aria-label="Himmel zur Sichtung">
-  <header><button class="zurueck" id="sClose">← Zurück</button><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div></header>
+  <header><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div><button class="zurueck" id="sClose">Zurück</button></header>
   <div class="verdict" id="sVerdict"></div>
-  <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
+  <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><button class="zo" id="zumObj">Zum Objekt</button><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
   <div class="ctl">
-    <button data-az="0">N</button><button data-az="90">O</button><button data-az="180">S</button><button data-az="270">W</button>
-    <div class="tb" id="tb"><button id="play">▶ ISS</button><input type="range" id="t" min="0" max="1" value="0" aria-label="Uhrzeit"><output id="tout"></output></div>
+    <div class="zr"><button class="rd" id="tMinus" aria-label="10 Minuten früher">−</button><div class="zeit"><output id="tout"></output><span id="tdiff"></span></div><button class="rd" id="tPlus" aria-label="10 Minuten später">+</button></div>
+    <div class="tb" id="tb"><button id="play" hidden>▶ ISS</button><div class="leiste"><input type="range" id="t" min="0" max="1" value="0" aria-label="Uhrzeit"><div class="ticks" id="ticks"></div></div></div>
   </div>
 </div>
 <div class="skyhg" id="skyHg" aria-hidden="true"></div>
@@ -253,7 +281,7 @@ function draw() {
       const edge = pts.filter(p => p[2] && p[0] >= 0 && p[0] < G.w * .35 && p[1] > 14 && p[1] < G.h - 30).sort((p, q) => p[0] - q[0])[0];
       if (edge && (lastLy === null || Math.abs(lastLy - edge[1]) > 18)) { lastLy = edge[1];
         ctx.fillStyle = day > .5 ? "rgba(20,30,50,.65)" : "rgba(220,230,245,.65)";
-        ctx.fillText(`${a}° · ${a / 10} ${a === 10 ? "Faust" : "Fäuste"}`, Math.max(6, edge[0] + 4), edge[1] - 8); } }
+        ctx.fillText(KURZ ? `${a}°` : `${a}° · ${a / 10} ${a === 10 ? "Faust" : "Fäuste"}`, Math.max(6, edge[0] + 4), edge[1] - 8); } }
   }
   const [zx, zy, zv] = proj(90, 0);
   if (zv) { ctx.strokeStyle = day > .5 ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.45)"; ctx.beginPath();
@@ -270,7 +298,9 @@ function draw() {
     const grp = pl.filter(b => !done.has(b.name) && Math.hypot(angDiff(a.az, b.az) * Math.cos(a.alt * RAD), a.alt - b.alt) < 6);
     grp.forEach(b => done.add(b.name)); plab.set(a.name, grp); }
   for (const o of C.objekte) {
-    if (!visible(o, sun)) continue;
+    if (!visible(o, sun)) { if (hl.includes(o.name)) { const [x, y, v] = proj(o.alt, o.az);
+      if (v) { ctx.strokeStyle = "#ff8a5c"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        lab(x + 18, y, o.name, day > .5 ? "#1a2a44" : "rgba(220,230,245,1)", true); } } continue; }
     const [x, y, v] = proj(o.alt, o.az); if (!v) continue; const on = hl.includes(o.name);
     const inView = x >= 0 && x <= G.w && y >= 0 && y <= G.h;
     if (inView) HITS.push([x, y, o.name]);
@@ -368,7 +398,7 @@ function flushLabels() { const q = LQ; LQ = null;
 function setStep(i) {
   const st = C.steps[i]; C.sonne_alt = st[0]; C.sonne_az = st[1];
   C.objekte = st[2].map(([k, alt, az]) => Object.assign({}, C.meta[k], { alt, az }));
-  const m = C.mins[i]; $("tout").textContent = fmt(C.zeit, m) + (m === 0 ? " (Meldezeit)" : C.extra.includes(m) ? " (Zeit aus Text)" : ` (${m > 0 ? "+" : ""}${m} min)`); draw();
+  const m = C.mins[i]; $("tout").textContent = fmt(C.zeit, m); $("tdiff").textContent = m === 0 ? "Meldezeit" : C.extra.includes(m) ? "Zeit aus Text" : `${m > 0 ? "+" : "−"}${Math.abs(m)} min`; draw();
 }
 function setT(i) { if (C.steps) return setStep(i); tIdx = i; if (C.iss) $("tout").textContent = fmt(C.zeit, C.iss.track[Math.min(i, C.iss.track.length - 1)].min); draw(); }
 function stop() { if (playing) cancelAnimationFrame(playing); playing = null; $("play").textContent = "▶ ISS"; }
@@ -401,9 +431,10 @@ function openSky(F) {
   $("tb").style.display = ""; $("play").style.display = "none";
   G = size(); yaw = s.yaw; pitch = pitch0;
   const mid = s.mins.indexOf(0); $("t").max = s.mins.length - 1; $("t").value = mid; setStep(mid);
-  // steht das GEP-Objekt hoch, so weit nach oben neigen, dass es im Bild ist
-  const o = C.objekte.find((x) => s.hl.includes(x.name));
-  if (o) { yaw = o.az; while (pitch < pitchMax) { K = cam(); if (proj(o.alt, o.az)[1] > G.h * .22) break; pitch += 2; } draw(); }
+  $("zumObj").style.display = s.hl.length ? "" : "none";
+  $("ticks").innerHTML = [-60, -30, 0, 30, 60].map((m) => [m, s.mins.indexOf(m)]).filter(([, j]) => j >= 0)
+    .map(([m, j]) => `<span class="${m === 0 ? "null" : ""}" style="left:${j / (s.mins.length - 1) * 100}%"><i></i>${m === 0 ? "Meldung" : (m > 0 ? "+" : "−") + Math.abs(m)}</span>`).join("");
+  zumObjekt();
   $("sClose").focus();
 }
 function closeSky() { stop(); $("sky").classList.remove("on"); document.body.style.overflow = ""; }
@@ -434,6 +465,16 @@ document.querySelectorAll(".ctl button[data-az]").forEach(b => b.addEventListene
 const ro = new ResizeObserver(() => { if ($("sky").classList.contains("on")) { const def = Math.abs(pitch - pitch0) < .5;
   G = size(); if (def) pitch = pitch0; draw(); } }); ro.observe(pano);
 
+// Blick zum GEP-Objekt; steht es hoch, so weit nach oben neigen, dass es im Bild ist
+function zumObjekt() {
+  const o = C && C.objekte.find((x) => (HL[C.ort] || []).includes(x.name)); if (!o) return;
+  yaw = o.az; pitch = pitch0; while (pitch < pitchMax) { K = cam(); if (proj(o.alt, o.az)[1] > G.h * .22) break; pitch += 2; } draw();
+}
+const schritt = (d) => { const t = $("t"), i = Math.min(Math.max(+t.value + d, 0), +t.max); t.value = i; setStep(i); };
+$("tMinus").addEventListener("click", () => schritt(-1)); $("tPlus").addEventListener("click", () => schritt(1));
+$("zumObj").addEventListener("pointerdown", (e) => e.stopPropagation());
+$("zumObj").addEventListener("click", zumObjekt);
+let KURZ = false;
 function vorschau(F, ziel) {
   if ($("sky").classList.contains("on")) return;
   const s = F.sky, i = s.mins.indexOf(0), st = s.steps[i];
@@ -450,7 +491,7 @@ function vorschau(F, ziel) {
   yaw = o ? o.az : s.yaw; pitch = 0;
   // nur so weit nach oben neigen, wie nötig – der Horizont soll möglichst im Bild bleiben
   if (o) while (pitch < 60) { K = cam(); if (proj(o.alt, o.az)[1] > h * .22) break; pitch += 2; }
-  draw();
+  KURZ = true; draw(); KURZ = false;
   ziel.width = w * dpr; ziel.height = h * dpr; ziel.getContext("2d").drawImage(cv, 0, 0);
   G = null;
 }
@@ -465,10 +506,13 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
   F.datumDE = F.datum.split("-").reverse().join(".");
   document.title = F.ort + " · UFO-Sichtungskarte";
   const himmel = F.kat === "himmel";
+  const st0 = F.sky.steps[F.sky.mins.indexOf(0)];
+  const zuHell = st0[2].some(([k]) => F.sky.hl.includes(F.sky.meta[k].name) && !visible(F.sky.meta[k], st0[0]));
+  const sonne = st0[0], tageszeit = sonne > -2 ? "hk-tag" : sonne > -12 ? "hk-daemmerung" : "hk-nacht";
   $("inhalt").innerHTML = `
   <a class="zur" href="index.html">← Zurück zur Karte</a>
   <h1>${esc(F.ort)}</h1>
-  <p class="meta">${esc(F.land)} · ${F.datumDE} · ${F.zeit} Uhr (${F.zone}) · Fall ${esc(F.nr)}</p>
+  <p class="meta">${[esc(F.land), F.datumDE, F.zeit + " Uhr (" + F.zone + ")", "Fall " + esc(F.nr)].map(t => `<span class="nw">${t}</span>`).join(" · ")}</p>
   <div class="spalten">
    <div class="links">
     <section class="card block gepb" aria-labelledby="h-gep"><h2 id="h-gep">Bewertung der GEP</h2>
@@ -487,10 +531,11 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
       <p class="klein">${esc(F.hinweis.transparenz)}</p></section></details>` : ""}
    </div>
    <aside class="rechts">
-    <section class="himmelkarte" aria-labelledby="h-h"><h2 id="h-h">Himmel zur gemeldeten Zeit</h2>
+    <section class="himmelkarte ${tageszeit}" aria-label="Himmel zur gemeldeten Zeit">
       <button class="vorschau" id="vorschauBtn" aria-label="Himmel ansehen"><canvas id="vorschau"></canvas><span>Antippen zum Umschauen</span></button>
-      <p>${himmel ? "Orange markiert: das von der GEP genannte Objekt." : "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."}</p>
-      <button class="btn" id="himmelBtn">Himmel ansehen</button></section>
+      <div class="hk-text"><p>${!himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
+        : F.sky.hl.length ? "Orange markiert: das von der GEP genannte Objekt." + (zuHell ? " Zur gemeldeten Zeit war der Himmel dafür zu hell – der gestrichelte Kreis zeigt, wo es stand." : "") : "Die GEP nennt kein bestimmtes Objekt, deshalb ist im Bild nichts markiert."}</p>
+      <button class="btn" id="himmelBtn">Himmel ansehen</button></div></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
       <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>
     <section class="card block"><h2>Angaben</h2><dl>
