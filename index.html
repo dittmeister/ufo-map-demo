@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>UFO-Sichtungskarte · Demo</title>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.kopf{padding:28px 0 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.kopf h1{font-size:34px;letter-spacing:-.02em;margin-bottom:6px}
+.kopf p{margin:0;color:var(--mut);max-width:720px}
+.filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filter select#fGep{max-width:320px}
+.filter .sep{width:1px;align-self:stretch;background:#D4D4CE;margin:4px 4px}
+.haupt{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch;padding-bottom:8px}
+.kartebox{flex:999 1 560px;min-width:0;position:relative;overflow:hidden;height:min(72vh,760px);min-height:420px}
+#karte{position:absolute;inset:0}
+.legende{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.legende span{display:flex;align-items:center;gap:7px}
+.legende i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.modus{position:absolute;right:12px;top:12px;z-index:2;display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.modus button{font:inherit;font-size:12.5px;font-weight:500;border:0;background:transparent;border-radius:999px;padding:7px 12px;cursor:pointer;color:var(--mut);min-height:34px}
+.modus button[aria-pressed=true]{background:var(--ink);color:#fff}
+.liste{flex:1 1 340px;display:flex;flex-direction:column;overflow:hidden;height:min(72vh,760px);min-height:420px}
+.liste .lk{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--soft)}
+.liste .lk h2{font-size:17px}
+.liste .lk span{font-size:12.5px;color:var(--mut)}
+#eintraege{overflow-y:auto;flex:1}
+.eintrag{display:flex;flex-direction:column;gap:4px;padding:12px 18px;border-bottom:1px solid var(--soft);text-decoration:none;color:var(--ink);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;width:100%}
+.eintrag:hover,.eintrag.aktiv{background:var(--bg)}
+.eintrag.aktiv{box-shadow:inset 3px 0 0 var(--ink)}
+.eintrag .z1{display:flex;justify-content:space-between;gap:10px}
+.eintrag b{font-size:15px}
+.eintrag small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.leer{padding:24px 18px;color:var(--mut)}
+.maplibregl-popup-content{font:14px/1.5 var(--sans);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(20,22,27,.14)}
+.pop b{font-size:15px;display:block}
+.pop .m{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.pop a{display:inline-block;margin-top:8px;font-weight:600}
+.hinweis-karte{position:absolute;inset:auto 12px 12px auto;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mut);max-width:260px;display:none}
+@media (max-width:640px){.kopf h1{font-size:26px}.kartebox,.liste{height:60vh}}
+</style>
+</head>
+<body>
+<div class="demo"><div class="wrap"><span>Privates Hobbyprojekt · Demoversion, nicht öffentlich beworben</span><span>Daten: UFO-Datenbank der GEP e.V. · <a href="ueber.html#entfernen">auf Wunsch sofort entfernt</a></span></div></div>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="13" cy="13" r="4.5"/><ellipse cx="13" cy="13" rx="11.5" ry="4.5" transform="rotate(-20 13 13)"/></svg>UFO-Sichtungskarte</a>
+<nav class="nav" aria-label="Hauptmenü"><a href="index.html" aria-current="page">Karte</a><a href="hinweis.html">Automatischer Hinweis</a><a href="ueber.html">Über das Projekt</a></nav>
+</div></header>
+
+<main class="wrap">
+<div class="kopf">
+<div><h1>UFO-Sichtungen in Deutschland</h1>
+<p>Gemeldete Beobachtungen aus der UFO-Datenbank der GEP e.V. auf einer Karte – mit dem Sternenhimmel, wie er zur Zeit der Sichtung am Ort aussah.</p></div>
+</div>
+
+<div class="filter" role="group" aria-label="Filter">
+<select id="fZeit" aria-label="Zeitraum">
+<option value="alle">Alle Jahre</option><option value="2020">seit 2020</option><option value="2024">seit 2024</option><option value="12m">letzte 12 Monate</option>
+</select>
+<span class="sep" aria-hidden="true"></span>
+<span id="fKat"></span>
+<span class="sep" aria-hidden="true"></span>
+<select id="fGep" aria-label="Bewertung der GEP"><option value="">Jede Bewertung der GEP</option></select>
+<input type="search" id="fOrt" placeholder="Ort suchen" aria-label="Ort suchen">
+</div>
+
+<div class="haupt">
+<section class="card kartebox" aria-label="Karte">
+<div id="karte"></div>
+<div class="modus" role="group" aria-label="Darstellung"><button id="mAuto" aria-pressed="true">Heatmap + Punkte</button><button id="mPunkte" aria-pressed="false">Nur Punkte</button></div>
+<div class="legende" id="legende"></div>
+<div class="hinweis-karte" id="kartenfehler">Die Hintergrundkarte konnte nicht geladen werden – angezeigt werden nur die Bundesländer.</div>
+</section>
+<aside class="card liste" aria-label="Sichtungen im Kartenausschnitt">
+<div class="lk"><h2>Im Kartenausschnitt</h2><span id="anzahl"></span></div>
+<div id="eintraege"></div>
+</aside>
+</div>
+<p class="foot">Ort jeweils nur als Mittelpunkt des Postleitzahlgebiets, nicht der genaue Standort der Zeugen. Bewertungen stammen von der GEP e.V. Kartendaten © OpenStreetMap-Mitwirkende, Kartenstil OpenFreeMap.</p>
+</main>
+<script type="module" src="assets/karte.js"></script>
+</body>
+</html>

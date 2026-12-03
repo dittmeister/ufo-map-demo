@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sichtung · UFO-Sichtungskarte</title>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
+  .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
+  .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
+  .x { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; border-radius: 20px; border: 0;
+       background: transparent; color: var(--text); font-size: 22px; cursor: pointer; }
+  /* Himmels-Fenster */
+  .sky { position: fixed; inset: 0; background: #05070c; color: #eef2f8; z-index: 20; display: none; flex-direction: column; }
+  .sky.on { display: flex; }
+  .sky header { padding: 12px 56px 8px 16px; position: relative; }
+  .sky header h2 { font-size: 18px; margin: 0; }
+  .sky header .meta { font-size: 13.5px; color: #a9b4c4; }
+  .sky .x { color: #eef2f8; top: 6px; right: 8px; }
+  .sky .verdict { margin: 0 16px 10px; padding: 9px 12px; border-left: 4px solid var(--hl); background: #141a24; border-radius: 8px; font-size: 14.5px; }
+  .sky .verdict b { display: block; }
+  .sky .verdict .vt { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%;
+                      min-height: 32px; cursor: pointer; }
+  .sky .verdict .vt:focus-visible { outline: 2px solid #4fd1ff; outline-offset: 4px; border-radius: 4px; }
+  .sky .verdict .vtitle { flex: 1; min-width: 0; }
+  .sky .verdict .vtitle b { display: inline; }
+  .sky .verdict .vtitle span { color: #a9b4c4; font-size: 13px; }
+  .sky .verdict .chev { flex: none; font-size: 13px; color: #a9b4c4; white-space: nowrap; }
+  .sky .verdict .vbody { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; }
+  .sky .verdict.closed .vbody { display: none; }
+  .sky .verdict.closed .vtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sky .verdict .gep { padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid #2a3344; }
+  .sky .verdict .gep b { display: inline; }
+  .sky .verdict .calc { font-size: 12px; color: #a9b4c4; }
+  .pano { position: relative; flex: 1; min-height: 240px; touch-action: none; cursor: grab; user-select: none; }
+  .pano canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hint { white-space: nowrap; position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(0,0,0,.55);
+          font-size: 13px; padding: 5px 12px; border-radius: 14px; pointer-events: none; transition: opacity .4s; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .ctl button { font: inherit; font-size: 14px; min-height: 40px; min-width: 44px; padding: 6px 10px; border-radius: 20px;
+                border: 1px solid #3a4352; background: transparent; color: #eef2f8; cursor: pointer; }
+  .tb { flex: 1 1 240px; display: flex; gap: 10px; align-items: center; }
+  .tb input { flex: 1; accent-color: #4fd1ff; height: 30px; }
+  .tb output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13.5px; }
+  .note { margin-top: 26px; font-size: 13px; color: var(--text2); border-top: 1px solid var(--border); padding-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { .sheet, .hint { transition: none; } }
+.fall{padding-top:24px;padding-bottom:8px}
+.zur{font-size:13.5px;color:var(--mut);text-decoration:none}
+.fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
+.fall .meta{color:var(--mut);margin:0 0 22px}
+.spalten{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.links{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.rechts{flex:1 1 340px;display:flex;flex-direction:column;gap:18px}
+.block{padding:22px 24px}
+.block h2{font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--mut)}
+.gepb h2{color:var(--gep)} .gepb .wert{font-family:var(--disp);font-size:24px;font-weight:600;margin:0 0 4px}
+.gepb p{margin:0;color:var(--mut);font-size:14px} .gepb .wert{color:var(--ink)}
+.beschr p{font-size:16px;line-height:1.7;margin:0}
+.himmelkarte{background:#0F1526;color:#F3F1E8;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.himmelkarte h2{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9AA3B5;font-family:var(--sans)}
+.himmelkarte p{margin:0;color:#D9DCE4;font-size:14px}
+.himmelkarte .btn{background:#F3F1E8;color:#0F1526}
+.ortkarte{position:relative;height:300px;overflow:hidden}
+#ortkarte{position:absolute;inset:0}
+.ortkarte .t{position:absolute;left:12px;top:12px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px}
+.ortkarte .n{position:absolute;left:12px;bottom:12px;right:120px;z-index:2;background:rgba(255,255,255,.92);border-radius:8px;padding:6px 9px;font-size:11.5px;color:#3F434B}
+.kein{padding:18px 22px;border:1.5px dashed var(--auto-line);background:var(--auto-bg);border-radius:16px;font-size:14px;color:var(--auto-ink)}
+.kein a{color:var(--auto-ink);font-weight:600}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0;font-size:14px}
+dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
+@media (max-width:640px){.fall h1{font-size:26px}}</style>
+</head>
+<body>
+<div class="demo"><div class="wrap"><span>Privates Hobbyprojekt · Demoversion, nicht öffentlich beworben</span><span>Daten: UFO-Datenbank der GEP e.V. · <a href="ueber.html#entfernen">auf Wunsch sofort entfernt</a></span></div></div>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="13" cy="13" r="4.5"/><ellipse cx="13" cy="13" rx="11.5" ry="4.5" transform="rotate(-20 13 13)"/></svg>UFO-Sichtungskarte</a>
+<nav class="nav" aria-label="Hauptmenü"><a href="index.html">Karte</a><a href="hinweis.html">Automatischer Hinweis</a><a href="ueber.html">Über das Projekt</a></nav>
+</div></header>
+<main class="wrap fall" id="inhalt"><p class="leer">Lade …</p></main>
+<p class="wrap foot">Bewertung und Fallbeschreibung: GEP e.V., UFO-Datenbank (ufo-db.com). Himmelsrechnung: eigene Berechnung mit Skyfield und JPL-Ephemeriden. Ort nur als Mittelpunkt des Postleitzahlgebiets.</p>
+<div class="sky" id="sky" role="dialog" aria-label="Himmel zur Sichtung">
+  <header><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div><button class="x" id="sClose" aria-label="Schließen">×</button></header>
+  <div class="verdict" id="sVerdict"></div>
+  <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
+  <div class="ctl">
+    <button data-az="0">N</button><button data-az="90">O</button><button data-az="180">S</button><button data-az="270">W</button>
+    <div class="tb" id="tb"><button id="play">▶ ISS</button><input type="range" id="t" min="0" max="1" value="0" aria-label="Uhrzeit"><output id="tout"></output></div>
+  </div>
+</div>
+<script>
+{
+let HL = {};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ---------- Himmelsansicht mit echter Kameraperspektive (stereografische Projektion) ----------
+const cv = $("cv"), ctx = cv.getContext("2d"), pano = $("pano");
+const DIRS = ["N","NO","O","SO","S","SW","W","NW"];
+const RAD = Math.PI / 180;
+let C = null, yaw = 0, pitch = 20, pitch0 = 20, pitchMin = 0, pitchMax = 90, tIdx = 0, playing = null, G = null;
+const bg = document.createElement("canvas"), bgx = bg.getContext("2d");
+const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (base, min) => { const [h, m] = base.split(":").map(Number); let t = ((h * 60 + m + min) % 1440 + 1440) % 1440;
+  return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const hills = az => { const r = az * RAD;
+  return (2.2 + 1.2 * Math.sin(r * 3 + 1) + 0.8 * Math.sin(r * 7 + 2) + 0.5 * Math.sin(r * 17) + 0.3 * Math.sin(r * 31 + 4)) * .6; };
+// Sichtbarkeit nach Helligkeit (Größenklasse: je kleiner, desto heller) und Sonnenstand
+function visible(o, sun) {
+  if (o.typ === "mond") return true;
+  const m = o.mag ?? 1;
+  return sun < (m < -3 ? 0 : m < -1 ? -3 : m < .5 ? -6 : -8);
+}
+// Punktgröße aus der Helligkeit: Venus ≈ 6,5 px, schwache Sterne ≈ 1,8 px
+const magR = m => clamp(2.4 + (1.2 - (m ?? 1)) * .75, 1.8, 6.5);
+const brightWord = m => m < -3 ? " · sehr hell" : m < -1 ? " · hell" : "";
+const vec = (alt, az) => { const a = alt * RAD, z = az * RAD; return [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)]; };
+// Mond mit Phase: beleuchtete Seite zeigt zur Sonne
+function moon(x, y, r, o, day) {
+  const k = o.phase ?? 1, dm = vec(o.alt, o.az), ds = vec(C.sonne_alt, C.sonne_az);
+  const c = dot3(dm, ds), t = ds.map((v, i) => v - dm[i] * c), tn = Math.hypot(...t) || 1;
+  const step = 1.5 * RAD, q = dm.map((v, i) => v * Math.cos(step) + t[i] / tn * Math.sin(step));
+  const [qx, qy] = proj(Math.asin(q[2]) / RAD, Math.atan2(q[0], q[1]) / RAD), ang = Math.atan2(qy - y, qx - x);
+  const glowA = .25 * (1 - day) * (.2 + .8 * k);
+  const g = ctx.createRadialGradient(x, y, r, x, y, r * 6); g.addColorStop(0, `rgba(255,255,240,${glowA})`); g.addColorStop(1, "rgba(255,255,240,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 6, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = day > .5 ? "rgba(255,255,255,.12)" : "rgba(244,241,230,.13)";   // unbeleuchteter Teil, ganz schwach
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.fillStyle = day > .5 ? "rgba(255,255,255,.85)" : "#f4f1e6";
+  ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);                  // helle Hälfte Richtung Sonne
+  ctx.ellipse(0, 0, Math.max(.01, r * Math.abs(1 - 2 * k)), r, 0, Math.PI / 2, -Math.PI / 2, k < .5);
+  ctx.fill(); ctx.restore();
+}
+function size() {
+  const w = pano.clientWidth, h = pano.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hfov = w < 500 ? 100 : 120;                       // horizontales Blickfeld in Grad
+  const S = (w / 2) / (2 * Math.tan(hfov * RAD / 4));    // Maßstab der stereografischen Projektion
+  const halfV = 2 * Math.atan((h / 2) / (2 * S)) / RAD;   // halbes vertikales Blickfeld
+  // Bildausschnitt nach unten verschoben (wie ein verschobenes Kameraobjektiv): Beim Blick geradeaus
+  // liegt der Horizont bei gut zwei Dritteln der Höhe, der Boden füllt nur das untere Drittel.
+  const cy = h * .68;
+  pitchMin = -10; pitch0 = 0;
+  // höchste Neigung: der Punkt direkt über dir bleibt im oberen Drittel, man kippt nicht „über den Kopf hinaus“
+  pitchMax = 90 - 2 * Math.atan((cy - h * .3) / (2 * S)) / RAD;
+  const q = 2; bg.width = Math.ceil(w / q); bg.height = Math.ceil(h / q);
+  return { w, h, S, halfV, q, hfov, cy };
+}
+// Kamera-Achsen aus Blickrichtung (yaw) und Neigung (pitch); Koordinaten: x = Ost, y = Nord, z = oben
+function cam() {
+  const p = pitch * RAD, y = yaw * RAD;
+  return { f: [Math.cos(p) * Math.sin(y), Math.cos(p) * Math.cos(y), Math.sin(p)],
+           r: [Math.cos(y), -Math.sin(y), 0],
+           u: [-Math.sin(p) * Math.sin(y), -Math.sin(p) * Math.cos(y), Math.cos(p)] };
+}
+let K = null;
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function proj(alt, az) {
+  const a = alt * RAD, z = az * RAD, d = [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)];
+  const zf = dot3(d, K.f); if (zf < -0.5) return [0, 0, false];
+  const k = 2 / (1 + zf), X = G.w / 2 + k * dot3(d, K.r) * G.S, Y = G.cy - k * dot3(d, K.u) * G.S;
+  return [X, Y, X > -40 && X < G.w + 40 && Y > -40 && Y < G.h + 40];
+}
+function unproj(X, Y) {
+  const x = (X - G.w / 2) / G.S, y = (G.cy - Y) / G.S, r2 = x * x + y * y;
+  const zf = (4 - r2) / (4 + r2), s = (1 + zf) / 2, xr = x * s, yu = y * s;
+  const d = [0, 1, 2].map(i => xr * K.r[i] + yu * K.u[i] + zf * K.f[i]);
+  return [Math.asin(clamp(d[2], -1, 1)) / RAD, (Math.atan2(d[0], d[1]) / RAD + 360) % 360];
+}
+// Himmel und Boden pixelweise (in niedriger Auflösung) – so stimmen Farbe und Horizont in jeder Blickrichtung
+function background(sun, sunAz) {
+  const img = bgx.createImageData(bg.width, bg.height), D = img.data;
+  const f = clamp((sun + 18) / 14, 0, 1), day = clamp((sun + 2) / 8, 0, 1);
+  for (let j = 0; j < bg.height; j++) for (let i = 0; i < bg.width; i++) {
+    const [alt, az] = unproj(i * G.q + G.q / 2, j * G.q + G.q / 2), o = (j * bg.width + i) * 4;
+    let c;
+    {
+      const t = clamp(Math.max(alt, 0) / 60, 0, 1);                     // 0 = Horizont, 1 = hoch oben
+      const night = [8 + (1 - t) * 4, 13 + (1 - t) * 6, 28 + (1 - t) * 10];
+      const twi = [44 - t * 20, 64 - t * 22, 110 - t * 25];
+      const dayc = [175 - t * 105, 205 - t * 75, 235 - t * 30];
+      c = night.map((v, k) => v + (twi[k] - v) * f);
+      c = c.map((v, k) => v + (dayc[k] - v) * day);
+      if (f > .15) {                                        // Dämmerungsleuchten Richtung Sonne
+        const dAz = Math.abs(angDiff(az, sunAz)) / 70, dAlt = (alt - Math.max(sun, 0)) / 30;
+        const g = Math.max(0, 1 - dAz * dAz - dAlt * dAlt) * .55 * f * (1 - day * .6);
+        c = [c[0] + (255 - c[0]) * g, c[1] + (170 - c[1]) * g, c[2] + (110 - c[2]) * g];
+      }
+    }
+    D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255;
+  }
+  bgx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, 0, 0, bg.width * G.q, bg.height * G.q);
+}
+// Linie aus vielen Punkten, unterbrochen wo sie das Bild verlässt
+function polyline(pts) {
+  ctx.beginPath(); let pen = false, last = null;
+  for (const [x, y, v] of pts) {
+    if (v && pen && last && Math.hypot(x - last[0], y - last[1]) < G.w / 3) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    pen = v; last = [x, y];
+  }
+  ctx.stroke();
+}
+function draw() {
+  if (!C || !G) return;
+  pitch = clamp(pitch, pitchMin, pitchMax); K = cam();
+  LQ = []; HITS = [];
+  const sun = C.sonne_alt, hl = HL[C.ort] || [], day = clamp((sun + 2) / 8, 0, 1);
+  background(sun, C.sonne_az);
+  // Höhenkreise in Grad und Fäusten
+  ctx.lineWidth = 1; ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+  let lastLy = null;
+  for (let a = 10; a <= 80; a += 10) {
+    const pts = []; for (let z = yaw - 180; z <= yaw + 180; z += 3) pts.push(proj(a, z));
+    ctx.strokeStyle = day > .5 ? "rgba(0,0,0,.09)" : "rgba(255,255,255,.08)"; polyline(pts);
+    // Zahlen nur für die unteren Kreise (dort wird am meisten gemeldet), am linken Bildrand
+    if (a <= 30) {
+      const edge = pts.filter(p => p[2] && p[0] >= 0 && p[0] < G.w * .35 && p[1] > 14 && p[1] < G.h - 30).sort((p, q) => p[0] - q[0])[0];
+      if (edge && (lastLy === null || Math.abs(lastLy - edge[1]) > 18)) { lastLy = edge[1];
+        ctx.fillStyle = day > .5 ? "rgba(20,30,50,.65)" : "rgba(220,230,245,.65)";
+        ctx.fillText(`${a}° · ${a / 10} ${a === 10 ? "Faust" : "Fäuste"}`, Math.max(6, edge[0] + 4), edge[1] - 8); } }
+  }
+  const [zx, zy, zv] = proj(90, 0);
+  if (zv) { ctx.strokeStyle = day > .5 ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.45)"; ctx.beginPath();
+    ctx.moveTo(zx - 7, zy); ctx.lineTo(zx + 7, zy); ctx.moveTo(zx, zy - 7); ctx.lineTo(zx, zy + 7); ctx.stroke();
+    ctx.fillStyle = day > .5 ? "rgba(20,30,50,.7)" : "rgba(220,230,245,.75)"; ctx.fillText("direkt über dir", zx + 10, zy - 10); }
+  // Sonne
+  if (sun > -1) { const [sx, sy, v] = proj(sun, C.sonne_az);
+    if (v) { const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 60); g.addColorStop(0, "rgba(255,250,225,1)");
+      g.addColorStop(.15, "rgba(255,240,200,.9)"); g.addColorStop(1, "rgba(255,240,200,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 60, 0, 7); ctx.fill(); lab(sx + 16, sy - 18, "Sonne", "#5a4300", true); } }
+  // Planeten nahe beieinander teilen sich ein Label
+  const pl = C.objekte.filter(o => o.typ === "planet" && visible(o, sun)), plab = new Map(), done = new Set();
+  for (const a of pl) { if (done.has(a.name)) continue;
+    const grp = pl.filter(b => !done.has(b.name) && Math.hypot(angDiff(a.az, b.az) * Math.cos(a.alt * RAD), a.alt - b.alt) < 6);
+    grp.forEach(b => done.add(b.name)); plab.set(a.name, grp); }
+  for (const o of C.objekte) {
+    if (!visible(o, sun)) continue;
+    const [x, y, v] = proj(o.alt, o.az); if (!v) continue; const on = hl.includes(o.name);
+    const inView = x >= 0 && x <= G.w && y >= 0 && y <= G.h;
+    if (inView) HITS.push([x, y, o.name]);
+    if (!inView) { if (o.typ === "mond") moon(x, y, 11, o, day); else star(x, y, magR(o.mag), o.typ === "planet"); continue; }
+    if (o.typ === "mond") { const r = 11; moon(x, y, r, o, day);
+      lab(x + r + 6, y, "Mond" + (o.info ? " (" + o.info.replace(" beleuchtet", "") + ")" : ""), day > .5 ? "#1a2a44" : "#f4f1e6", true);
+    } else if (o.typ === "planet") { star(x, y, magR(o.mag), true);
+      if (plab.has(o.name)) { const grp = plab.get(o.name), top = Math.min(...grp.map(q => proj(q.alt, q.az)[1]));
+        lab(x + (on ? 18 : 10), top - (grp.length > 1 ? 16 : 0), grp.map(q => q.name).join(" + ") + (grp.length === 1 ? brightWord(o.mag) : ""), "#ffd36b", true); }
+    } else { star(x, y, magR(o.mag), false);
+      const tapped = TAP && TAP.name === o.name && Date.now() < TAP.until;
+      if (on || tapped) lab(x + (on ? 18 : 8), y, o.name, "rgba(220,230,245,1)", true); }
+    if (on) { ctx.strokeStyle = "#ff8a5c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.stroke(); }
+  }
+  // ISS-Bahn und aktuelle Position
+  if (C.iss) { const tr = C.iss.track;
+    ctx.strokeStyle = "rgba(79,209,255,.6)"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); polyline(tr.map(p => proj(p.alt, p.az))); ctx.setLineDash([]);
+    const p = tr[Math.min(tIdx, tr.length - 1)], [x, y, v] = proj(p.alt, p.az);
+    if (v && x > 0 && x < G.w && y > 0 && y < G.h) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(79,209,255,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+      ctx.textAlign = "center"; lab(clamp(x, 44, G.w - 44), p.alt > 15 && y + 30 < G.h - 50 ? y + 24 : y - 24, "ISS " + fmt(C.zeit, p.min), "#4fd1ff", true); ctx.textAlign = "left";
+    } else { const d = angDiff(p.az, yaw); ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = "#4fd1ff";
+      ctx.textAlign = d > 0 ? "right" : "left"; ctx.fillText(d > 0 ? "ISS →" : "← ISS", d > 0 ? G.w - 14 : 14, G.h / 2); ctx.textAlign = "left"; }
+  }
+  // Boden: ferne Hügelkette, nahe Landschaft mit Bäumen, Himmelsrichtungen
+  ground(day);
+  flushLabels();
+  ctx.textAlign = "center";
+  for (let a = 0; a < 360; a += 45) { let [x, y, v] = proj(-5, a); if (!v || x < 10 || x > G.w - 10) continue;
+    y = Math.min(y, G.h - 12);
+    ctx.fillStyle = a % 90 === 0 ? "#fff" : "rgba(255,255,255,.75)"; ctx.font = (a % 90 === 0 ? "bold 15px " : "12px ") + "system-ui, sans-serif";
+    ctx.fillText(DIRS[a / 45], x, y); }
+  ctx.textAlign = "left";
+}
+// Projektion ohne Abschneiden (für geschlossene Horizontlinien, auch hinter der Kamera)
+function projRaw(alt, az) {
+  const a = alt * RAD, z = az * RAD, d = [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)];
+  const k = Math.min(2 / (1 + Math.max(dot3(d, K.f), -0.9999)), 2000);
+  return [G.w / 2 + k * dot3(d, K.r) * G.S, G.cy - k * dot3(d, K.u) * G.S];
+}
+const hash = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const farHills = az => { const r = az * RAD; return hills(az) + 0.6 + 0.9 * Math.sin(r * 2 + 4) * Math.sin(r * 5 + 1) + 0.5; };
+// Alles außerhalb einer geschlossenen Horizontkurve füllen (Boden umgibt die Himmelskuppel)
+// Welche Seite der Horizontkurve Boden ist, hängt davon ab, ob der Punkt direkt hinter der Kamera
+// (er landet in der Projektion im Unendlichen) am Himmel oder im Boden liegt.
+function fillOutside(fn, style) {
+  const behindAlt = -pitch, behindAz = yaw + 180, groundOutside = behindAlt < fn(behindAz);
+  ctx.beginPath();
+  if (groundOutside) ctx.rect(-1e6, -1e6, 2e6, 2e6);
+  for (let z = 0; z <= 360; z += 0.5) { const [x, y] = projRaw(fn(z), z); z ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.closePath(); ctx.fillStyle = style; ctx.fill(groundOutside ? "evenodd" : "nonzero");
+}
+function ground(day) {
+  const [, hy] = projRaw(0, yaw), top = clamp(hy - 10, -200, G.h);
+  // ferne Hügel: etwas heller, wie im Dunst
+  fillOutside(farHills, day > .5 ? "#6f8a78" : "#141a26");
+  // nahe Landschaft mit Verlauf (Dunst am Horizont, dunkler zum Betrachter hin)
+  const g = ctx.createLinearGradient(0, top, 0, Math.max(top + 1, G.h));
+  if (day > .5) { g.addColorStop(0, "#4f6b45"); g.addColorStop(.35, "#3b5434"); g.addColorStop(1, "#24341f"); }
+  else { g.addColorStop(0, "#0d1119"); g.addColorStop(.3, "#080a10"); g.addColorStop(1, "#040507"); }
+  fillOutside(hills, g);
+  // Baumsilhouetten entlang des Horizonts
+  ctx.fillStyle = day > .5 ? "#2f4529" : "#07090e";
+  for (let z = 0; z < 360; z += 0.8) {
+    const h = hash(Math.round(z * 10)); if (h > .42) continue;
+    const az = z + hash(z * 7.1) * .6, base = hills(az) - .15;
+    if (Math.abs(angDiff(az, yaw)) > G.hfov * .75) continue;
+    const [bx, by] = projRaw(base, az), size = .7 + hash(z * 3.3) * 1.4;
+    const [tx, ty] = projRaw(base + size, az), hpx = Math.hypot(tx - bx, ty - by);
+    if (hpx < 2 || bx < -20 || bx > G.w + 20 || by < -20 || by > G.h + 20) continue;
+    const ang = Math.atan2(tx - bx, by - ty);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(ang); ctx.beginPath();
+    if (h < .2) { ctx.moveTo(-hpx * .28, 0); ctx.lineTo(0, -hpx); ctx.lineTo(hpx * .28, 0); }      // Nadelbaum
+    else { ctx.rect(-hpx * .05, -hpx * .45, hpx * .1, hpx * .45); ctx.moveTo(hpx * .38, -hpx * .62);  // Laubbaum
+      ctx.arc(0, -hpx * .62, hpx * .38, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+}
+function star(x, y, r, planet) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
+  g.addColorStop(0, planet ? "#ffe2a0" : "#e8eef8"); g.addColorStop(.3, planet ? "rgba(255,220,150,.5)" : "rgba(232,238,248,.4)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r * .6, 0, 7); ctx.fill(); }
+// Beschriftungen werden gesammelt und erst nach dem Boden gezeichnet, damit Bäume sie nicht verdecken
+let LQ = null, HITS = [], TAP = null;
+function lab(x, y, t, col, bold) {
+  const align = ctx.textAlign;
+  if (LQ) { LQ.push([x, y, t, col, bold, align]); return; }
+  ctx.font = (bold ? "600 13px " : "11px ") + "system-ui, sans-serif"; ctx.fillStyle = col; ctx.textBaseline = "middle";
+  if (align === "left" || align === "start") { const w = ctx.measureText(t).width; if (G && x + w > G.w - 4) x = G.w - 4 - w; x = Math.max(4, x); }
+  ctx.fillText(t, x, y);
+}
+function flushLabels() { const q = LQ; LQ = null;
+  for (const [x, y, t, col, bold, align] of q) { ctx.textAlign = align; lab(x, y, t, col, bold); } ctx.textAlign = "left"; }
+
+function setStep(i) {
+  const st = C.steps[i]; C.sonne_alt = st[0]; C.sonne_az = st[1];
+  C.objekte = st[2].map(([k, alt, az]) => Object.assign({}, C.meta[k], { alt, az }));
+  const m = C.mins[i]; $("tout").textContent = fmt(C.zeit, m) + (m === 0 ? " (Meldezeit)" : C.extra.includes(m) ? " (Zeit aus Text)" : ` (${m > 0 ? "+" : ""}${m} min)`); draw();
+}
+function setT(i) { if (C.steps) return setStep(i); tIdx = i; if (C.iss) $("tout").textContent = fmt(C.zeit, C.iss.track[Math.min(i, C.iss.track.length - 1)].min); draw(); }
+function stop() { if (playing) cancelAnimationFrame(playing); playing = null; $("play").textContent = "▶ ISS"; }
+$("play").addEventListener("click", () => { if (!C || !C.iss) return; if (playing) return stop();
+  const n = C.iss.track.length; if (tIdx >= n - 1) tIdx = 0; $("play").textContent = "❚❚ Pause"; $("hint").style.opacity = 0; let last = 0;
+  const step = ts => { if (ts - last > (reduce ? 400 : 60)) { last = ts; const p = C.iss.track[tIdx];
+      // Kamera folgt der ISS: hohe Objekte brauchen kaum Drehung, dafür mehr Neigung
+      yaw += angDiff(p.az, yaw) * .25 * (1 - p.alt / 100);
+      pitch += (clamp(p.alt - G.halfV * .35, pitch0, pitchMax) - pitch) * .2;
+      $("t").value = tIdx; setT(tIdx); if (++tIdx >= n) { tIdx = n - 1; return stop(); } }
+    playing = requestAnimationFrame(step); };
+  playing = requestAnimationFrame(step); });
+$("t").addEventListener("input", e => { stop(); setT(+e.target.value); });
+
+function openSky(F) {
+  const s = F.sky; C = { ort: F.ort, datum: F.datumDE, zeit: F.zeit, meta: s.meta, steps: s.steps, mins: s.mins, extra: s.extra, iss: null };
+  HL = { [F.ort]: s.hl };
+  $("sOrt").textContent = F.ort; $("sMeta").textContent = `${F.datumDE}, Meldezeit ${F.zeit} ${F.zone}` + (s.hl.length ? " · orange Kreis = von der GEP genanntes Objekt" : "");
+  $("sVerdict").innerHTML = `<button class="vt" id="vt" aria-expanded="true" aria-controls="vbody">
+      <span class="vtitle"><b>Bewertung der GEP:</b> <span>${esc(F.gep)}</span></span><span class="chev" id="chev">einklappen ▴</span></button>
+    <div class="vbody" id="vbody">${esc(F.text)}</div>`;
+  $("sVerdict").classList.remove("closed");
+  $("vt").addEventListener("click", () => setVerdict($("sVerdict").classList.contains("closed")));
+  $("hint").style.opacity = 1;
+  $("sky").classList.add("on"); document.body.style.overflow = "hidden";
+  $("tb").style.display = ""; $("play").style.display = "none";
+  G = size(); yaw = s.yaw; pitch = pitch0;
+  const mid = s.mins.indexOf(0); $("t").max = s.mins.length - 1; $("t").value = mid; setStep(mid);
+  $("sClose").focus();
+}
+function closeSky() { stop(); $("sky").classList.remove("on"); document.body.style.overflow = ""; }
+$("sClose").addEventListener("click", closeSky);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("sky").classList.contains("on")) closeSky();  } });
+let drag = null;
+// Erklärung ein-/ausklappen
+function setVerdict(open) {
+  $("sVerdict").classList.toggle("closed", !open);
+  $("vt").setAttribute("aria-expanded", open); $("chev").textContent = open ? "einklappen ▴" : "Erklärung ▾";
+}
+pano.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; pano.setPointerCapture(e.pointerId); $("hint").style.opacity = 0; });
+pano.addEventListener("pointermove", e => { if (!drag) return;
+  const k = 1 / G.S / RAD;   // Grad pro Pixel in der Bildmitte
+  yaw = (drag.yaw - (e.clientX - drag.x) * k + 360) % 360; pitch = drag.pitch + (e.clientY - drag.y) * k; draw(); });
+pano.addEventListener("pointerup", e => {
+  if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) {
+    const r = pano.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const hit = HITS.map(h => [Math.hypot(h[0] - px, h[1] - py), h[2]]).filter(h => h[0] < 22).sort((a, b) => a[0] - b[0])[0];
+    if (hit) { TAP = { name: hit[1], until: Date.now() + 3000 }; draw(); setTimeout(draw, 3050); }
+  }
+  drag = null; }); pano.addEventListener("pointercancel", () => drag = null);
+pano.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { yaw = (yaw + (e.key === "ArrowLeft" ? -10 : 10) + 360) % 360; draw(); e.preventDefault(); }
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") { pitch += e.key === "ArrowUp" ? 10 : -10; draw(); e.preventDefault(); } });
+document.querySelectorAll(".ctl button[data-az]").forEach(b => b.addEventListener("click", () => { yaw = +b.dataset.az; pitch = pitch0; draw(); }));
+// Bei Größenänderung (z. B. Erklärung eingeklappt) den Horizont an derselben Stelle halten, solange nicht selbst geneigt wurde
+const ro = new ResizeObserver(() => { if ($("sky").classList.contains("on")) { const def = Math.abs(pitch - pitch0) < .5;
+  G = size(); if (def) pitch = pitch0; draw(); } }); ro.observe(pano);
+
+const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lichteffekt", satellit:"Satellit", offen:"offen", sonst:"andere Ursache"};
+(async () => {
+  const id = new URLSearchParams(location.search).get("id") || "";
+  let F;
+  try { F = await (await fetch("daten/fall/" + encodeURIComponent(id) + ".json")).json(); }
+  catch { $("inhalt").innerHTML = '<p class="leer">Diesen Fall gibt es nicht. <a href="index.html">Zur Karte</a></p>'; return; }
+  F.datumDE = F.datum.split("-").reverse().join(".");
+  document.title = F.ort + " · UFO-Sichtungskarte";
+  const himmel = F.kat === "himmel";
+  $("inhalt").innerHTML = `
+  <a class="zur" href="index.html">← Zurück zur Karte</a>
+  <h1>${esc(F.ort)}</h1>
+  <p class="meta">${esc(F.land)} · ${F.datumDE} · ${F.zeit} Uhr (${F.zone}) · Fall ${esc(F.nr)}</p>
+  <div class="spalten">
+   <div class="links">
+    <section class="card block gepb" aria-labelledby="h-gep"><h2 id="h-gep">Bewertung der GEP</h2>
+      <p class="wert">${esc(F.gep)}</p>
+      <p>Der Fall wurde von der GEP e.V. bewertet (${KAT[F.kat] || "andere Ursache"}).</p></section>
+    <section class="card block beschr" aria-labelledby="h-b"><h2 id="h-b">Fallbeschreibung</h2>
+      <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
+      <p>${esc(F.text)}</p>
+      ${F.medien ? '<p style="font-size:13px;color:var(--mut);margin-top:10px">Zu diesem Fall gibt es weitere Details, Fotos oder Videos im Mitgliederbereich der GEP.</p>' : ""}</section>
+    <p class="kein">Für bewertete Fälle zeigt diese Seite keinen automatischen Hinweis – die Bewertung der GEP gilt. Wie ein Hinweis bei noch offenen Fällen aussehen würde: <a href="hinweis.html">Beispiele ansehen</a></p>
+   </div>
+   <aside class="rechts">
+    <section class="himmelkarte" aria-labelledby="h-h"><h2 id="h-h">Himmel zur gemeldeten Zeit</h2>
+      <p>${himmel ? "Das von der GEP genannte Objekt ist im Panorama orange markiert. Mit dem Zeitregler lässt sich die Zeit vor und nach der Meldung durchspielen." : "Die GEP hat eine andere Ursache festgestellt. Das Panorama zeigt zur Orientierung, was zur gleichen Zeit am Himmel stand."}</p>
+      <button class="btn" id="himmelBtn">Himmel ansehen</button></section>
+    <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
+      <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>
+    <section class="card block"><h2>Angaben</h2><dl>
+      <div><dt>Ort</dt><dd>${esc(F.ort)}</dd></div><div><dt>Bundesland</dt><dd>${esc(F.land)}</dd></div>
+      <div><dt>Datum</dt><dd>${F.datumDE}</dd></div><div><dt>Uhrzeit</dt><dd>${F.zeit} Uhr (${F.zone})</dd></div>
+      <div><dt>Zeugen</dt><dd>${esc(F.zeugen) || "–"}</dd></div><div><dt>Quelle</dt><dd>GEP e.V.</dd></div></dl></section>
+   </aside>
+  </div>`;
+  $("himmelBtn").addEventListener("click", () => openSky(F));
+  window.FALL = F; window.dispatchEvent(new CustomEvent("fall", { detail: F }));
+})();
+}
+</script>
+<script type="module">
+import * as maplibregl from "./assets/vendor/maplibre-gl.mjs";
+const STIL = "https://tiles.openfreemap.org/styles/positron";
+const zeichne = async (F) => {
+  let stil = STIL;
+  try { const r = await fetch(STIL, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; }
+  catch { stil = { version: 8, sources: { l: { type: "geojson", data: "daten/laender.json" } }, layers: [
+    { id: "hg", type: "background", paint: { "background-color": "#F1F1EC" } },
+    { id: "lf", type: "fill", source: "l", paint: { "fill-color": "#E6E6E0" } },
+    { id: "ll", type: "line", source: "l", paint: { "line-color": "#fff" } }] }; }
+  const m = new maplibregl.Map({ container: "ortkarte", style: stil, center: [F.lon, F.lat], zoom: 10.3, minZoom: 5, maxZoom: 12.5,
+    attributionControl: { compact: true }, cooperativeGestures: true });
+  m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  m.on("load", () => {
+    const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
+    for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r * 1.6 * Math.cos(w), F.lat + r * Math.sin(w)]); }
+    m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
+    m.addLayer({ id: "of", type: "fill", source: "o", paint: { "fill-color": "#2F5BD3", "fill-opacity": 0.12 } });
+    m.addLayer({ id: "ol", type: "line", source: "o", paint: { "line-color": "#2F5BD3", "line-width": 1.6 } });
+  });
+};
+if (window.FALL) zeichne(window.FALL); else window.addEventListener("fall", (e) => zeichne(e.detail), { once: true });
+</script>
+</body></html>
