@@ -47,6 +47,18 @@ $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungek
 // Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
 const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">GEP-Erklärung: ${esc(f.gep)}</span>`
   : `<span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : "offen"}">GEP: ${esc(f.gep)}</span>`;
+// Ansicht merken (Ausschnitt, Zoom, Filter), damit „Zurück zur Karte“ wieder an derselben Stelle landet
+let gemerkt = null;
+try { gemerkt = JSON.parse(sessionStorage.getItem("ufoAnsicht") || "null"); } catch {}
+const h = location.hash.match(/^#([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)$/);
+if (h) gemerkt = { ...(gemerkt || {}), z: +h[1], lat: +h[2], lon: +h[3] };
+if (gemerkt?.f) for (const [id, v] of Object.entries(gemerkt.f)) { const el = $(id); if (el && [...(el.options || [{ value: v }])].some((o) => o.value === v)) el.value = v; }
+function merken() {
+  const c = karte.getCenter(), z = karte.getZoom();
+  const f = Object.fromEntries(["fStatus", "fErkl", "fZeit", "fOrt"].map((id) => [id, $(id).value]));
+  try { sessionStorage.setItem("ufoAnsicht", JSON.stringify({ z, lat: c.lat, lon: c.lng, f })); } catch {}
+  history.replaceState(null, "", `#${z.toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
+}
 function filterWerte() {
   return { s: $("fStatus").value, e: $("fErkl").value, z: $("fZeit").value, o: $("fOrt").value.trim() };
 }
@@ -79,7 +91,8 @@ try {
     { id: "lf", type: "fill", source: "laender", paint: { "fill-color": "#E6E6E0" } },
     { id: "ll", type: "line", source: "laender", paint: { "line-color": "#FFFFFF", "line-width": 1.2 } }] };
 }
-const karte = new maplibregl.Map({ container: "karte", style: stil, center: [10.4, 51.15], zoom: handy.matches ? 4.6 : 5, minZoom: 4, maxZoom: 14,
+const karte = new maplibregl.Map({ container: "karte", style: stil,
+  center: gemerkt?.lat != null ? [gemerkt.lon, gemerkt.lat] : [10.4, 51.15], zoom: gemerkt?.z ?? (handy.matches ? 4.6 : 5), minZoom: 4, maxZoom: 14,
   fadeDuration: 0,   // Gruppenzahlen sofort wechseln, sonst steht beim Zoomen kurz die alte Zahl über den neuen Punkten
   attributionControl: { compact: true } });
 karte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
@@ -116,14 +129,14 @@ karte.on("load", () => {
     if (f.layer.id === "einzel") return zeige(f.properties.id, false);
     karte.getSource("punkte").getClusterExpansionZoom(f.properties.cluster_id).then((z) => karte.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 }));
   });
-  karte.on("moveend", liste);
+  karte.on("moveend", () => { liste(); merken(); });
   liste();
 });
 
 function aktualisieren() {
   const d = geo(gefiltert());
   karte.getSource("heat")?.setData(d); karte.getSource("punkte")?.setData(d);
-  aktiveFilter(); liste();
+  aktiveFilter(); liste(); merken();
 }
 function liste() {
   const b = karte.getBounds();
