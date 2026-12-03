@@ -443,17 +443,18 @@ function setVerdict(open) {
   $("sVerdict").classList.toggle("closed", !open);
   $("vt").setAttribute("aria-expanded", open); $("chev").textContent = open ? "einklappen ▴" : "Erklärung ▾";
 }
-pano.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; pano.setPointerCapture(e.pointerId); $("hint").style.opacity = 0; });
-pano.addEventListener("pointermove", e => { if (!drag) return;
+pano.addEventListener("pointerdown", e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch }; pano.setPointerCapture(e.pointerId); $("hint").style.opacity = 0; });
+pano.addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id) return;
   const k = 1 / G.S / RAD;   // Grad pro Pixel in der Bildmitte
   yaw = (drag.yaw - (e.clientX - drag.x) * k + 360) % 360; pitch = drag.pitch + (e.clientY - drag.y) * k; zeichne(); });
 pano.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
   if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) {
     const r = pano.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
     const hit = HITS.map(h => [Math.hypot(h[0] - px, h[1] - py), h[2]]).filter(h => h[0] < 22).sort((a, b) => a[0] - b[0])[0];
     if (hit) { TAP = { name: hit[1], until: Date.now() + 3000 }; draw(); setTimeout(draw, 3050); }
   }
-  drag = null; }); pano.addEventListener("pointercancel", () => drag = null);
+  drag = null; }); pano.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) drag = null; });
 pano.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { yaw = (yaw + (e.key === "ArrowLeft" ? -10 : 10) + 360) % 360; draw(); e.preventDefault(); }
   if (e.key === "ArrowUp" || e.key === "ArrowDown") { pitch += e.key === "ArrowUp" ? 10 : -10; draw(); e.preventDefault(); } });

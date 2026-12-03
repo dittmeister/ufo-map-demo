@@ -5,8 +5,8 @@
 /* Filterleiste (Rechner) */
 .filter{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
 .filter label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:500;color:var(--mut)}
-.filter label select,.filter label input{min-width:150px}
-.filter label.breit select{min-width:240px;max-width:340px}
+.filter label input{min-width:150px} .filter label select{width:auto}
+.filter label.breit select{max-width:340px}
 .filter .fkopf{display:none}
 .aktivf{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%;min-height:0}
 .aktivf button{font:inherit;font-size:12.5px;font-weight:500;border:0;border-radius:999px;padding:5px 10px;background:var(--ink);color:#fff;cursor:pointer;min-height:30px}
