@@ -93,6 +93,9 @@ karte.on("load", () => {
   karte.addLayer({ id: "einzel", type: "circle", source: "punkte", filter: ["!", ["has", "point_count"]], paint: {
     "circle-color": ["match", ["get", "kat"], ...kats.flatMap((k) => [k, KAT[k].farbe]), "#999"],
     "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
+  // Ring um den ausgewählten Fall
+  karte.addLayer({ id: "auswahl", type: "circle", source: "punkte", filter: ["==", ["get", "id"], ""], paint: {
+    "circle-radius": 12, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
@@ -103,6 +106,8 @@ karte.on("load", () => {
     karte.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 });
   });
   karte.on("click", "einzel", (e) => zeige(e.features[0].properties.id, false));
+  // Tipp auf eine leere Stelle schließt die Fallkarte
+  karte.on("click", (e) => { if (!karte.queryRenderedFeatures(e.point, { layers: ["einzel", "gruppen"] }).length) schliesseFall(); });
   karte.on("moveend", liste);
   liste();
 });
@@ -126,11 +131,33 @@ function liste() {
 function zeige(id, fliegen) {
   const f = alle.find((x) => x.id === id); if (!f) return;
   auswahl = id;
-  if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5), padding: handy.matches ? { bottom: 80 } : 0 });
-  popup?.remove();
-  popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
-    `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><br><a href="fall.html?id=${encodeURIComponent(f.id)}">Fall und Himmel ansehen →</a></div>`).addTo(karte);
+  karte.setFilter("auswahl", ["==", ["get", "id"], id]);
+  const link = `fall.html?id=${encodeURIComponent(f.id)}`;
+  popup?.remove(); popup = null;
+  if (handy.matches) {
+    // Handy: Karte unten statt kleinem Fenster – großer Knopf, gut mit dem Daumen zu treffen
+    $("fkInhalt").innerHTML = `<b class="fk-ort">${esc(f.ort)}</b><div class="fk-m">${esc(f.land)} · ${datum(f.datum)} · ${f.zeit} Uhr</div>
+      <span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><a class="fk-los" href="${link}">Fall und Himmel ansehen</a>`;
+    const fk = $("fallkarte"); fk.classList.add("on"); fk.setAttribute("aria-hidden", "false");
+    $("liste").classList.add("weg"); listeOffen(false);
+    const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]);
+    if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5), padding: { bottom: h } });
+    else if (p.y > karte.getCanvas().clientHeight - h) karte.easeTo({ center: [f.x, f.y], padding: { bottom: h } });
+  } else {
+    if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5) });
+    popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
+      `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><br><a href="${link}">Fall und Himmel ansehen →</a></div>`).addTo(karte);
+    popup.on("close", () => { if (auswahl === id) abwaehlen(); });
+  }
   document.querySelectorAll(".eintrag").forEach((e) => e.classList.toggle("aktiv", e.dataset.id === id));
+}
+function abwaehlen() {
+  auswahl = null; karte.setFilter("auswahl", ["==", ["get", "id"], ""]);
+  document.querySelectorAll(".eintrag.aktiv").forEach((e) => e.classList.remove("aktiv"));
+}
+function schliesseFall() {
+  const fk = $("fallkarte");
+  if (fk.classList.contains("on")) { fk.classList.remove("on"); fk.style.transform = ""; fk.setAttribute("aria-hidden", "true"); $("liste").classList.remove("weg"); abwaehlen(); }
 }
 
 // Bedienung
@@ -150,9 +177,44 @@ $("dichte").addEventListener("change", (e) => {
   karte.setLayoutProperty("heat", "visibility", an ? "visible" : "none");
   for (const l of ["gruppen", "gruppen-zahl", "einzel"]) if (karte.getLayer(l)) karte.setLayerZoomRange(l, an ? DICHTE_BIS : 0, 24);
 });
-const filterOffen = (an) => { document.body.classList.toggle("filter-offen", an); $("filterAuf").setAttribute("aria-expanded", an); if (an) listeOffen(false); };
+const filterOffen = (an) => { document.body.classList.toggle("filter-offen", an); $("filterAuf").setAttribute("aria-expanded", an); if (an) { listeOffen(false); schliesseFall(); } };
 $("filterAuf").addEventListener("click", () => filterOffen(true));
 $("filterZu").addEventListener("click", () => filterOffen(false));
 const listeOffen = (an) => { $("liste").classList.toggle("offen", an); $("listeKopf").setAttribute("aria-expanded", an); };
-$("listeKopf").addEventListener("click", () => { if (handy.matches) listeOffen(!$("liste").classList.contains("offen")); });
+$("fkZu").addEventListener("click", schliesseFall);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { schliesseFall(); filterOffen(false); } });
+
+// Wischen am Handy: Liste am Kopf hoch- und runterziehen, Fallkarte nach unten wegwischen
+const KOPFHOEHE = 74;
+function wischen(griff, fenster, { lage, ziel, tippen }) {
+  let z = null, klickWeg = false;
+  griff.addEventListener("pointerdown", (e) => {
+    if (!handy.matches) return;
+    z = { y: e.clientY, t0: lage(), t: lage(), max: fenster.offsetHeight - KOPFHOEHE, zeit: e.timeStamp, bewegt: false, id: e.pointerId };
+  });
+  griff.addEventListener("pointermove", (e) => {
+    if (!z) return;
+    const d = e.clientY - z.y;
+    if (!z.bewegt && Math.abs(d) < 6) return;
+    if (!z.bewegt) { z.bewegt = true; fenster.style.transition = "none"; griff.setPointerCapture(z.id); }   // erst beim Ziehen festhalten, damit Links antippbar bleiben
+    z.t = Math.min(Math.max(z.t0 + d, 0), fenster.offsetHeight); fenster.style.transform = `translateY(${z.t}px)`;
+  });
+  const ende = (e) => {
+    if (!z) return;
+    const d = e.clientY - z.y, v = d / Math.max(1, e.timeStamp - z.zeit);   // schnelles Wischen zählt auch bei kurzem Weg
+    fenster.style.transition = ""; fenster.style.transform = "";
+    if (z.bewegt) { klickWeg = true; ziel(Math.abs(v) > 0.4 ? d < 0 : z.t < z.max / 2, d); }
+    z = null;
+  };
+  griff.addEventListener("pointerup", ende);
+  griff.addEventListener("pointercancel", ende);
+  griff.addEventListener("click", () => { if (klickWeg) { klickWeg = false; return; } if (handy.matches && tippen) tippen(); });
+}
+const L = $("liste"), FK = $("fallkarte");
+wischen($("listeKopf"), L, {
+  lage: () => (L.classList.contains("offen") ? 0 : L.offsetHeight - KOPFHOEHE),
+  ziel: (hoch) => listeOffen(hoch),
+  tippen: () => listeOffen(!L.classList.contains("offen")) });
+wischen($("fkGriff"), FK, { lage: () => 0, ziel: (oben, d) => { if (d > 40) schliesseFall(); } });
+wischen($("fkInhalt"), FK, { lage: () => 0, ziel: (oben, d) => { if (d > 40) schliesseFall(); } });
 aktiveFilter();

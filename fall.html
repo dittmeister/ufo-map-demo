@@ -46,7 +46,7 @@
   .tb output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13.5px; }
   .note { margin-top: 26px; font-size: 13px; color: var(--text2); border-top: 1px solid var(--border); padding-top: 12px; }
   @media (prefers-reduced-motion: reduce) { .sheet, .hint { transition: none; } }
-  .sky .verdict{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;border-left:0;background:transparent;padding:0;margin:0 16px 8px}
+  .sky .verdict{display:flex;align-items:center;justify-content:flex-start;gap:8px 14px;flex-wrap:wrap;border-left:0;background:transparent;padding:0;margin:0 16px 8px}
   .sky .verdict .gz{font-size:14.5px} .sky .verdict .gz b{display:inline;color:#a9b4c4;font-weight:500}
   .sky .verdict .fb{font:inherit;font-size:13.5px;font-weight:600;min-height:36px;padding:6px 14px;border-radius:18px;border:1px solid #3a4352;background:#141a24;color:#eef2f8;cursor:pointer}
   .skycase{position:absolute;z-index:5;right:16px;top:122px;width:min(420px,calc(100% - 32px));max-height:60vh;overflow:auto;background:#141a24;border:1px solid #2a3344;border-radius:14px;padding:14px 16px 16px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none}
@@ -55,6 +55,15 @@
   .skycase p{margin:0;font-size:15px;line-height:1.6;color:#e6eaf1}
   .skycase .x{top:4px;right:4px}
   @media (max-width:640px){.skycase{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:55vh}}
+  .sky header{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:12px 16px 10px}
+  .sky header .zurueck{grid-row:span 2;font:inherit;font-size:14.5px;font-weight:600;min-height:42px;padding:6px 16px;border-radius:21px;border:1px solid #3a4352;background:#141a24;color:#eef2f8;cursor:pointer;white-space:nowrap}
+  .sky header .zurueck:hover{background:#1d2532}
+  .sky header h2,.sky header .meta{grid-column:2;min-width:0}
+  .skyhg{display:none}
+  @media (min-width:900px){
+    .sky{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 64px));height:min(900px,calc(100vh - 64px));border-radius:18px;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+    .sky.on + .skyhg{display:block;position:fixed;inset:0;z-index:19;background:rgba(10,12,18,.7)}
+  }
 .fall{padding-top:24px;padding-bottom:8px}
 .zur{font-size:13.5px;color:var(--mut);text-decoration:none}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
@@ -71,6 +80,10 @@
 .himmelkarte h2{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9AA3B5;font-family:var(--sans)}
 .himmelkarte p{margin:0;color:#D9DCE4;font-size:14px}
 .himmelkarte .btn{background:#F3F1E8;color:#0F1526}
+.vorschau{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;height:210px;border-radius:12px;overflow:hidden;cursor:pointer;background:#080c16}
+.vorschau canvas{position:absolute;inset:0;width:100%;height:100%}
+.vorschau span{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#eef2f8;font-size:12px;padding:4px 10px;border-radius:12px}
+.vorschau:focus-visible{outline:2px solid #4fd1ff;outline-offset:2px}
 .ortkarte{position:relative;height:300px;overflow:hidden}
 #ortkarte{position:absolute;inset:0}
 .ortkarte .t{position:absolute;left:12px;top:12px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px}
@@ -79,7 +92,7 @@
 .autod summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;color:var(--auto-ink);font-weight:600;min-height:44px}
 .autod summary::-webkit-details-marker{display:none}
 .autod summary small{font-weight:500;color:#8a6a4f}
-.autod[open] summary small{visibility:hidden}
+.autod summary .zu{display:none} .autod[open] summary .auf{display:none} .autod[open] summary .zu{display:inline}
 .autod .vgl{margin:0 22px 14px;font-size:14px;color:#6B5A49;line-height:1.6}
 .auto{margin:0 14px 14px;background:#fff;border-radius:12px;padding:14px 16px}
 .auto .band{display:flex;align-items:center;gap:10px;background:#F6E3CF;color:var(--auto-ink);font-weight:600;border-radius:9px;padding:10px 12px;margin-bottom:12px}
@@ -98,7 +111,7 @@ dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
 <main class="wrap fall" id="inhalt"><p class="leer">Lade …</p></main>
 <p class="wrap foot">Bewertung und Fallbeschreibung: GEP e.V., UFO-Datenbank (ufo-db.com). Himmelsrechnung: eigene Berechnung mit Skyfield und JPL-Ephemeriden. Ort nur als Mittelpunkt des Postleitzahlgebiets.</p>
 <div class="sky" id="sky" role="dialog" aria-label="Himmel zur Sichtung">
-  <header><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div><button class="x" id="sClose" aria-label="Schließen">×</button></header>
+  <header><button class="zurueck" id="sClose">← Zurück</button><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div></header>
   <div class="verdict" id="sVerdict"></div>
   <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
   <div class="ctl">
@@ -106,6 +119,7 @@ dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
     <div class="tb" id="tb"><button id="play">▶ ISS</button><input type="range" id="t" min="0" max="1" value="0" aria-label="Uhrzeit"><output id="tout"></output></div>
   </div>
 </div>
+<div class="skyhg" id="skyHg" aria-hidden="true"></div>
 <script>
 {
 let HL = {};
@@ -387,6 +401,9 @@ function openSky(F) {
   $("tb").style.display = ""; $("play").style.display = "none";
   G = size(); yaw = s.yaw; pitch = pitch0;
   const mid = s.mins.indexOf(0); $("t").max = s.mins.length - 1; $("t").value = mid; setStep(mid);
+  // steht das GEP-Objekt hoch, so weit nach oben neigen, dass es im Bild ist
+  const o = C.objekte.find((x) => s.hl.includes(x.name));
+  if (o) { yaw = o.az; while (pitch < pitchMax) { K = cam(); if (proj(o.alt, o.az)[1] > G.h * .22) break; pitch += 2; } draw(); }
   $("sClose").focus();
 }
 function closeSky() { stop(); $("sky").classList.remove("on"); document.body.style.overflow = ""; }
@@ -417,6 +434,28 @@ document.querySelectorAll(".ctl button[data-az]").forEach(b => b.addEventListene
 const ro = new ResizeObserver(() => { if ($("sky").classList.contains("on")) { const def = Math.abs(pitch - pitch0) < .5;
   G = size(); if (def) pitch = pitch0; draw(); } }); ro.observe(pano);
 
+function vorschau(F, ziel) {
+  if ($("sky").classList.contains("on")) return;
+  const s = F.sky, i = s.mins.indexOf(0), st = s.steps[i];
+  C = { ort: F.ort, zeit: F.zeit, meta: s.meta, steps: s.steps, mins: s.mins, extra: s.extra, iss: null, sonne_alt: st[0], sonne_az: st[1] };
+  C.objekte = st[2].map(([k, alt, az]) => Object.assign({}, C.meta[k], { alt, az }));
+  HL = { [F.ort]: s.hl };
+  const w = ziel.clientWidth, h = ziel.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hfov = 120, S = (w / 2) / (2 * Math.tan(hfov * RAD / 4)), cy = h * .72;
+  bg.width = Math.ceil(w / 4); bg.height = Math.ceil(h / 4);
+  G = { w, h, S, halfV: 2 * Math.atan((h / 2) / (2 * S)) / RAD, q: 4, hfov, cy };
+  // Blick zum GEP-Objekt; steht es hoch, etwas nach oben neigen, damit es im Bild ist
+  const o = C.objekte.find((x) => s.hl.includes(x.name));
+  yaw = o ? o.az : s.yaw; pitch = 0;
+  // nur so weit nach oben neigen, wie nötig – der Horizont soll möglichst im Bild bleiben
+  if (o) while (pitch < 60) { K = cam(); if (proj(o.alt, o.az)[1] > h * .22) break; pitch += 2; }
+  draw();
+  ziel.width = w * dpr; ziel.height = h * dpr; ziel.getContext("2d").drawImage(cv, 0, 0);
+  G = null;
+}
+
+$("skyHg").addEventListener("click", closeSky);
 const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lichteffekt", satellit:"Satellit", offen:"offen", sonst:"andere Ursache"};
 (async () => {
   const id = new URLSearchParams(location.search).get("id") || "";
@@ -439,7 +478,7 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
       <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
       <p>${esc(F.text)}</p>
       ${F.medien ? '<p style="font-size:13px;color:var(--mut);margin-top:10px">Zu diesem Fall gibt es weitere Details, Fotos oder Videos im Mitgliederbereich der GEP.</p>' : ""}</section>
-    ${F.hinweis ? `<details class="autod"><summary><span>Automatischer Hinweis – nur zum Vergleich</span><small>aufklappen</small></summary>
+    ${F.hinweis ? `<details class="autod"><summary><span>Automatischer Hinweis – nur zum Vergleich</span><small><span class="auf">aufklappen</span><span class="zu">zuklappen</span></small></summary>
       <p class="vgl">Bei Fällen, die die GEP bewertet hat, wird später kein automatischer Hinweis angezeigt – dann gilt ihre Bewertung. Für offene Fälle soll er einen ersten Anhaltspunkt geben. Hier steht er nur zum Vergleich: So hätte die automatische Prüfung den Fall eingeschätzt, ohne die Bewertung der GEP zu kennen.</p>
       <section class="auto"><div class="band"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3 L20 18 H2 Z"/><path d="M11 9 V13"/><path d="M11 15.6 V15.7"/></svg>Automatisch erzeugter Hinweis – Achtung: keine Bewertung der GEP</div>
       <p class="erg">${F.hinweis.ergebnis === "mögliche Erklärung" ? "Mögliche Erklärung gefunden" : "Keine automatische Erklärung gefunden"}</p>
@@ -449,7 +488,8 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
    </div>
    <aside class="rechts">
     <section class="himmelkarte" aria-labelledby="h-h"><h2 id="h-h">Himmel zur gemeldeten Zeit</h2>
-      <p>${himmel ? "Das von der GEP genannte Objekt ist im Panorama orange markiert. Mit dem Zeitregler lässt sich die Zeit vor und nach der Meldung durchspielen." : "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Panorama zeigt trotzdem, was zur gleichen Zeit am Himmel stand."}</p>
+      <button class="vorschau" id="vorschauBtn" aria-label="Himmel ansehen"><canvas id="vorschau"></canvas><span>Antippen zum Umschauen</span></button>
+      <p>${himmel ? "Orange markiert: das von der GEP genannte Objekt." : "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."}</p>
       <button class="btn" id="himmelBtn">Himmel ansehen</button></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
       <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>
@@ -460,6 +500,9 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
    </aside>
   </div>`;
   $("himmelBtn").addEventListener("click", () => openSky(F));
+  $("vorschauBtn").addEventListener("click", () => openSky(F));
+  const vz = $("vorschau"); let vb = 0;
+  new ResizeObserver(() => { if (vz.clientWidth && vz.clientWidth !== vb) { vb = vz.clientWidth; vorschau(F, vz); } }).observe(vz);
   window.FALL = F; window.dispatchEvent(new CustomEvent("fall", { detail: F }));
 })();
 }
@@ -481,7 +524,7 @@ const ortkarte = async (F) => {
   m.on("load", () => {
     m.resize();
     const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
-    for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r * 1.6 * Math.cos(w), F.lat + r * Math.sin(w)]); }
+    for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
     m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
     m.addLayer({ id: "of", type: "fill", source: "o", paint: { "fill-color": "#2F5BD3", "fill-opacity": 0.12 } });
     m.addLayer({ id: "ol", type: "line", source: "o", paint: { "line-color": "#2F5BD3", "line-width": 1.6 } });

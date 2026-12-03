@@ -41,6 +41,10 @@
 .pop b{font-size:15px;display:block}
 .pop .m{color:var(--mut);font-size:12.5px;margin-bottom:6px}
 .pop a{display:inline-block;margin-top:8px;font-weight:600}
+.maplibregl-popup-close-button{width:34px;height:34px;font-size:22px;line-height:1;color:var(--mut);border-radius:0 12px 0 10px}
+.maplibregl-popup-close-button:hover{background:var(--bg);color:var(--ink)}
+.pop b{padding-right:22px}
+.fallkarte{display:none}
 
 /* Handy: Vollbildkarte wie eine Karten-App */
 @media (max-width:760px){
@@ -71,10 +75,23 @@
   .liste{position:fixed;left:0;right:0;bottom:0;z-index:20;height:auto;min-height:0;border-radius:18px 18px 0 0;border:0;box-shadow:0 -8px 30px rgba(20,22,27,.16);
          max-height:72dvh;transform:translateY(calc(100% - 74px));transition:transform .25s ease}
   .liste.offen{transform:none}
+  .liste.weg{transform:translateY(105%)}
+  /* Fallkarte unten (statt kleinem Fenster auf der Karte) */
+  .fallkarte{display:block;position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 34px rgba(20,22,27,.22);
+             padding:6px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .25s ease,visibility 0s .25s;visibility:hidden}
+  .fallkarte.on{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
+  .fk-griff{padding:4px 0 10px;touch-action:none}
+  .fk-griff .griff{display:block;width:40px;height:4px;border-radius:2px;background:#D4D4CE;margin:0 auto}
+  #fkInhalt{touch-action:none}
+  .fk-zu{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:22px;border:0;background:var(--bg);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+  .fk-ort{display:block;font-family:var(--disp);font-size:20px;font-weight:600;padding-right:52px}
+  .fk-m{color:var(--mut);font-size:14px;margin:2px 0 10px}
+  .fk-los{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+  .lk{touch-action:none}
   .lk{padding:8px 18px 12px;cursor:pointer;align-items:stretch}
   .lk .griff{display:block;width:40px;height:4px;border-radius:2px;background:#D4D4CE;margin:0 auto 6px}
   #eintraege{max-height:calc(72dvh - 74px)}
   .eintrag{padding:12px 18px}
   .maplibregl-ctrl-bottom-right{bottom:80px}
 }
-@media (prefers-reduced-motion:reduce){.filter,.liste{transition:none}}
+@media (prefers-reduced-motion:reduce){.filter,.liste,.fallkarte{transition:none}}
