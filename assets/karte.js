@@ -19,6 +19,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const datum = (d) => d.split("-").reverse().join(".");
 const handy = matchMedia("(max-width: 760px)");
 
+const stilAnfrage = fetch(STIL, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const alle = await (await fetch("daten/faelle.json")).json();
 const zaehler = {};
 for (const f of alle) {
@@ -82,8 +83,7 @@ const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => 
 // Karte – fällt auf einen schlichten Hintergrund zurück, wenn der Kartenserver nicht erreichbar ist
 let stil = STIL, mitText = true;
 try {
-  const r = await fetch(STIL, { signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw new Error();
+  if (!(await stilAnfrage)) throw new Error();
 } catch {
   mitText = false; $("kartenfehler").style.display = "block";
   stil = { version: 8, sources: { laender: { type: "geojson", data: "daten/laender.json" } }, layers: [
@@ -163,6 +163,7 @@ function zeige(id, fliegen) {
   auswahl = id;
   karte.setFilter("auswahl", ["==", ["get", "id"], id]);
   const link = `fall.html?id=${encodeURIComponent(f.id)}`;
+  vorladen(f.id);
   popup?.remove(); popup = null;
   if (handy.matches) {
     // Handy: Karte unten statt kleinem Fenster – großer Knopf, gut mit dem Daumen zu treffen
@@ -181,6 +182,15 @@ function zeige(id, fliegen) {
   }
   document.querySelectorAll(".eintrag").forEach((e) => e.classList.toggle("aktiv", e.dataset.id === id));
 }
+const vorgeladen = new Set();
+function vorladen(id) {
+  if (vorgeladen.has(id)) return; vorgeladen.add(id);
+  fetch("daten/fall/" + encodeURIComponent(id) + ".json").catch(() => {});
+  if (vorgeladen.size === 1) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = "fall.html"; document.head.append(l); }
+}
+// Knopf sichtbar gedrückt halten, bis die Fallseite da ist; beim Zurückkommen wieder lösen
+document.addEventListener("click", (e) => { const a = e.target.closest(".fk-los,.pop a"); if (a) a.classList.add("laedt"); });
+addEventListener("pageshow", () => document.querySelectorAll(".laedt").forEach((a) => a.classList.remove("laedt")));
 function abwaehlen() {
   auswahl = null; karte.setFilter("auswahl", ["==", ["get", "id"], ""]);
   document.querySelectorAll(".eintrag.aktiv").forEach((e) => e.classList.remove("aktiv"));

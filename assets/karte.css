@@ -14,7 +14,7 @@
 
 .inhalt{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch;padding-bottom:8px}
 .kartebox{flex:999 1 560px;min-width:0;position:relative;overflow:hidden;height:min(72vh,760px);min-height:420px}
-#karte{position:absolute;inset:0}
+#karte{position:absolute;inset:0;background:#F1F1EC}
 .filterknopf{display:none}
 .dichte{position:absolute;right:12px;top:12px;z-index:2;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;cursor:pointer;min-height:36px}
 .dichte input{accent-color:var(--ink);width:16px;height:16px;margin:0}
@@ -42,7 +42,7 @@
 .maplibregl-popup-content{font:14px/1.5 var(--sans);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(20,22,27,.14)}
 .pop b{font-size:15px;display:block}
 .pop .m{color:var(--mut);font-size:12.5px;margin-bottom:6px}
-.pop a{display:inline-block;margin-top:8px;font-weight:600}
+.pop a{display:inline-block;margin-top:8px;font-weight:600} .pop a.laedt{opacity:.55}
 .maplibregl-popup-close-button{width:34px;height:34px;font-size:22px;line-height:1;color:var(--mut);border-radius:0 12px 0 10px}
 .maplibregl-popup-close-button:hover{background:var(--bg);color:var(--ink)}
 .pop b{padding-right:22px}
@@ -89,7 +89,8 @@
   .fk-ort{display:block;font-family:var(--disp);font-size:20px;font-weight:600;padding-right:52px}
   .fk-m{color:var(--mut);font-size:14px;margin:2px 0 10px}
   .fk-los,.fk-los:hover,.fk-los:active,.fk-los:visited{color:#fff}
-  .fk-los{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+  .fk-los:active,.fk-los.laedt{background:#3a3f4a;transform:scale(.98)}
+  .fk-los{transition:transform .08s,background .08s;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
   .lk{touch-action:none}
   .lk{padding:8px 18px 12px;cursor:pointer;align-items:stretch}
   .lk .griff{display:block;width:40px;height:4px;border-radius:2px;background:#D4D4CE;margin:0 auto 6px}
