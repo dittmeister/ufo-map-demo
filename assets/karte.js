@@ -97,7 +97,16 @@ const karte = new maplibregl.Map({ container: "karte", style: stil,
   attributionControl: { compact: true } });
 karte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
 const DICHTE_BIS = 7.5;   // Dichte (Heatmap) nur rausgezoomt; ab hier nur Gruppen und Punkte, nie beides zugleich
+// Beschriftungen auf Deutsch: deutscher Name, sonst der Name vor Ort
+function deutsch(m) {
+  for (const l of m.getStyle().layers) {
+    if (l.type !== "symbol") continue;
+    const t = m.getLayoutProperty(l.id, "text-field");
+    if (t && JSON.stringify(t).includes("name")) m.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name"]]);
+  }
+}
 karte.on("load", () => {
+  if (mitText) deutsch(karte);
   const daten = geo(gefiltert());
   karte.addSource("heat", { type: "geojson", data: daten });
   karte.addSource("punkte", { type: "geojson", data: daten, cluster: true, clusterRadius: 44, clusterMaxZoom: 12 });

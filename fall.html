@@ -563,6 +563,11 @@ const ortkarte = async (F) => {
   new ResizeObserver(() => m.resize()).observe(document.getElementById("ortkarte"));
   m.on("load", () => {
     m.resize();
+    for (const l of m.getStyle().layers) {   // Beschriftungen auf Deutsch
+      if (l.type !== "symbol") continue;
+      const t = m.getLayoutProperty(l.id, "text-field");
+      if (t && JSON.stringify(t).includes("name")) m.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name"]]);
+    }
     const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
     for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
     m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
