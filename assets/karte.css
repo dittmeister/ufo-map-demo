@@ -72,7 +72,7 @@
   .filter .fkopf{display:flex;justify-content:space-between;align-items:center}
   .filter .fkopf h2{font-size:18px}
   .fertig{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 18px;min-height:40px}
-  .filter label select,.filter label input,.filter label.breit select{min-width:0;max-width:none;width:100%;min-height:44px;font-size:15px}
+  .filter label select,.filter label input,.filter label.breit select{min-width:0;max-width:none;width:100%;min-height:44px;font-size:16px}
   /* Liste zum Hochziehen */
   .liste{position:fixed;left:0;right:0;bottom:0;z-index:20;height:auto;min-height:0;border-radius:18px 18px 0 0;border:0;box-shadow:0 -8px 30px rgba(20,22,27,.16);
          max-height:72dvh;transform:translateY(calc(100% - 74px));transition:transform .25s ease}

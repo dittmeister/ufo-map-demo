@@ -76,12 +76,10 @@
   .sky .ticks span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:11px;color:#8792a5;white-space:nowrap}
   .sky .ticks i{display:block;width:1px;height:20px;background:#4a5568;margin-bottom:2px}
   .sky .ticks .null i{width:2px;background:#ff8a5c}
-  .sky .zo{position:absolute;right:12px;bottom:28px;z-index:3;font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid #3a4352;background:rgba(20,26,36,.88);color:#eef2f8;cursor:pointer}
   @media (min-width:900px){
     .sky .ctl{flex-direction:row;align-items:center;gap:24px;margin-top:0;border-radius:0;padding:12px 24px 14px}
     .sky .zr{gap:14px;flex:none} .sky .zeit{min-width:96px}
     .sky .tb{flex:1}
-    .sky .zo{bottom:14px}
   }
   .skyhg{display:none}
   @media (min-width:900px){
@@ -101,7 +99,7 @@
 .gepb p{margin:0;color:var(--mut);font-size:14px} .gepb .wert{color:var(--ink)}
 .beschr p{font-size:16px;line-height:1.7;margin:0}
 .himmelkarte{background:#0F1526;color:#F3F1E8;border-radius:16px;padding:0;overflow:hidden;display:flex;flex-direction:column}
-.hk-text{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.hk-text{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px} .hk-text .hkt:empty{display:none}
 .himmelkarte.hk-daemmerung{background:#272650} .himmelkarte.hk-daemmerung p{color:#E2E0F2}
 .himmelkarte.hk-tag{background:#DCEAF8;color:#17253D} .himmelkarte.hk-tag p{color:#24324A}
 .himmelkarte.hk-tag .btn{background:#17253D;color:#fff}
@@ -141,7 +139,7 @@ dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
 <div class="sky" id="sky" role="dialog" aria-label="Himmel zur Sichtung">
   <header><h2 id="sOrt"></h2><div class="meta" id="sMeta"></div><button class="zurueck" id="sClose">Zurück</button></header>
   <div class="verdict" id="sVerdict"></div>
-  <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><button class="zo" id="zumObj">Zum Objekt</button><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
+  <div class="pano" id="pano" tabindex="0" aria-label="Himmelspanorama, mit Pfeiltasten drehen"><canvas id="cv"></canvas><div class="hint" id="hint">ziehen zum Umschauen · Stern antippen für Namen</div></div>
   <div class="ctl">
     <div class="zr"><button class="rd" id="tMinus" aria-label="10 Minuten früher">−</button><div class="zeit"><output id="tout"></output><span id="tdiff"></span></div><button class="rd" id="tPlus" aria-label="10 Minuten später">+</button></div>
     <div class="tb" id="tb"><button id="play" hidden>▶ ISS</button><div class="leiste"><input type="range" id="t" min="0" max="1" value="0" aria-label="Uhrzeit"><div class="ticks" id="ticks"></div></div></div>
@@ -431,7 +429,6 @@ function openSky(F) {
   $("tb").style.display = ""; $("play").style.display = "none";
   G = size(); yaw = s.yaw; pitch = pitch0;
   const mid = s.mins.indexOf(0); $("t").max = s.mins.length - 1; $("t").value = mid; setStep(mid);
-  $("zumObj").style.display = s.hl.length ? "" : "none";
   $("ticks").innerHTML = [-60, -30, 0, 30, 60].map((m) => [m, s.mins.indexOf(m)]).filter(([, j]) => j >= 0)
     .map(([m, j]) => `<span class="${m === 0 ? "null" : ""}" style="left:${j / (s.mins.length - 1) * 100}%"><i></i>${m === 0 ? "Meldung" : (m > 0 ? "+" : "−") + Math.abs(m)}</span>`).join("");
   zumObjekt();
@@ -472,8 +469,6 @@ function zumObjekt() {
 }
 const schritt = (d) => { const t = $("t"), i = Math.min(Math.max(+t.value + d, 0), +t.max); t.value = i; setStep(i); };
 $("tMinus").addEventListener("click", () => schritt(-1)); $("tPlus").addEventListener("click", () => schritt(1));
-$("zumObj").addEventListener("pointerdown", (e) => e.stopPropagation());
-$("zumObj").addEventListener("click", zumObjekt);
 let KURZ = false;
 function vorschau(F, ziel) {
   if ($("sky").classList.contains("on")) return;
@@ -533,8 +528,8 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
    <aside class="rechts">
     <section class="himmelkarte ${tageszeit}" aria-label="Himmel zur gemeldeten Zeit">
       <button class="vorschau" id="vorschauBtn" aria-label="Himmel ansehen"><canvas id="vorschau"></canvas><span>Antippen zum Umschauen</span></button>
-      <div class="hk-text"><p>${!himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
-        : F.sky.hl.length ? "Orange markiert: das von der GEP genannte Objekt." + (zuHell ? " Zur gemeldeten Zeit war der Himmel dafür zu hell – der gestrichelte Kreis zeigt, wo es stand." : "") : "Die GEP nennt kein bestimmtes Objekt, deshalb ist im Bild nichts markiert."}</p>
+      <div class="hk-text"><p class="hkt">${!himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
+        : F.sky.hl.length ? "Orange markiert: das von der GEP genannte Objekt." + (zuHell ? " In dieser Ansicht ist der Himmel dafür zu hell, der gestrichelte Kreis zeigt, wo es stand. In der Wirklichkeit kann das anders gewesen sein." : "") : ""}</p>
       <button class="btn" id="himmelBtn">Himmel ansehen</button></div></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
       <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>

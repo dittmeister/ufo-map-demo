@@ -44,6 +44,9 @@ $("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map(
 $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
   `<span class="lz">Erklärt von der GEP:</span>` + kats.filter((k) => k !== "offen").map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
 
+// Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
+const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">GEP-Erklärung: ${esc(f.gep)}</span>`
+  : `<span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : "offen"}">GEP: ${esc(f.gep)}</span>`;
 function filterWerte() {
   return { s: $("fStatus").value, e: $("fErkl").value, z: $("fZeit").value, o: $("fOrt").value.trim() };
 }
@@ -104,14 +107,15 @@ karte.on("load", () => {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
   }
-  karte.on("click", "gruppen", async (e) => {
-    const f = e.features[0];
-    const z = await karte.getSource("punkte").getClusterExpansionZoom(f.properties.cluster_id);
-    karte.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 });
+  karte.on("click", (e) => {
+    const r = handy.matches ? 22 : 10, { x, y } = e.point;
+    const treffer = karte.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ["einzel", "gruppen"] })
+      .map((f) => { const p = karte.project(f.geometry.coordinates); return [Math.hypot(p.x - x, p.y - y), f]; }).sort((a, b) => a[0] - b[0]);
+    if (!treffer.length) return schliesseFall();
+    const f = treffer[0][1];
+    if (f.layer.id === "einzel") return zeige(f.properties.id, false);
+    karte.getSource("punkte").getClusterExpansionZoom(f.properties.cluster_id).then((z) => karte.easeTo({ center: f.geometry.coordinates, zoom: z + 0.2 }));
   });
-  karte.on("click", "einzel", (e) => zeige(e.features[0].properties.id, false));
-  // Tipp auf eine leere Stelle schließt die Fallkarte
-  karte.on("click", (e) => { if (!karte.queryRenderedFeatures(e.point, { layers: ["einzel", "gruppen"] }).length) schliesseFall(); });
   karte.on("moveend", liste);
   liste();
 });
@@ -129,7 +133,7 @@ function liste() {
     <button class="eintrag${f.id === auswahl ? " aktiv" : ""}" data-id="${f.id}">
       <span class="z1"><b>${esc(f.ort)}</b><small>${datum(f.datum)}</small></span>
       <small>${esc(f.land)} · ${f.zeit} Uhr</small>
-      <span><span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span></span>
+      <span>${schild(f)}</span>
     </button>`).join("") : `<p class="leer">Keine Sichtungen in diesem Ausschnitt. Herauszoomen oder Filter ändern.</p>`;
 }
 function zeige(id, fliegen) {
@@ -141,7 +145,7 @@ function zeige(id, fliegen) {
   if (handy.matches) {
     // Handy: Karte unten statt kleinem Fenster – großer Knopf, gut mit dem Daumen zu treffen
     $("fkInhalt").innerHTML = `<b class="fk-ort">${esc(f.ort)}</b><div class="fk-m">${esc(f.land)} · ${datum(f.datum)} · ${f.zeit} Uhr</div>
-      <span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span><a class="fk-los" href="${link}">Fall ansehen</a>`;
+      ${schild(f)}<a class="fk-los" href="${link}">Fall ansehen</a>`;
     const fk = $("fallkarte"); fk.classList.add("on"); fk.setAttribute("aria-hidden", "false");
     $("liste").classList.add("weg"); listeOffen(false);
     const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]);
@@ -150,7 +154,7 @@ function zeige(id, fliegen) {
   } else {
     if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5) });
     popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
-      `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : f.kat}">GEP: ${esc(f.gep)}</span><br><a href="${link}">Fall ansehen →</a></div>`).addTo(karte);
+      `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div>${schild(f)}<br><a href="${link}">Fall ansehen →</a></div>`).addTo(karte);
     popup.on("close", () => { if (auswahl === id) abwaehlen(); });
   }
   document.querySelectorAll(".eintrag").forEach((e) => e.classList.toggle("aktiv", e.dataset.id === id));
@@ -171,7 +175,14 @@ $("eintraege").addEventListener("click", (e) => {
   zeige(b.dataset.id, true);
 });
 for (const id of ["fStatus", "fErkl", "fZeit"]) $(id).addEventListener("change", aktualisieren);
-$("fOrt").addEventListener("input", aktualisieren);
+let suchTimer = 0;
+function zuTreffern() {
+  const o = $("fOrt").value.trim(), t = o ? gefiltert() : []; if (!t.length) return;
+  const b = new maplibregl.LngLatBounds(); t.forEach((f) => b.extend([f.x, f.y]));
+  karte.fitBounds(b, { padding: handy.matches ? { top: 80, bottom: 120, left: 40, right: 40 } : 60, maxZoom: 10.5, duration: 600 });
+}
+$("fOrt").addEventListener("input", () => { aktualisieren(); clearTimeout(suchTimer); suchTimer = setTimeout(zuTreffern, 700); });
+$("fOrt").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(suchTimer); zuTreffern(); filterOffen(false); $("fOrt").blur(); } });
 $("aktiv").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const el = $(b.dataset.f); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; aktualisieren();
