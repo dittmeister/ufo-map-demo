@@ -46,6 +46,15 @@
   .tb output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13.5px; }
   .note { margin-top: 26px; font-size: 13px; color: var(--text2); border-top: 1px solid var(--border); padding-top: 12px; }
   @media (prefers-reduced-motion: reduce) { .sheet, .hint { transition: none; } }
+  .sky .verdict{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;border-left:0;background:transparent;padding:0;margin:0 16px 8px}
+  .sky .verdict .gz{font-size:14.5px} .sky .verdict .gz b{display:inline;color:#a9b4c4;font-weight:500}
+  .sky .verdict .fb{font:inherit;font-size:13.5px;font-weight:600;min-height:36px;padding:6px 14px;border-radius:18px;border:1px solid #3a4352;background:#141a24;color:#eef2f8;cursor:pointer}
+  .skycase{position:absolute;z-index:5;right:16px;top:122px;width:min(420px,calc(100% - 32px));max-height:60vh;overflow:auto;background:#141a24;border:1px solid #2a3344;border-radius:14px;padding:14px 16px 16px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none}
+  .skycase.on{display:block}
+  .skycase h3{font-family:var(--sans);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#a9b4c4;margin:0 32px 8px 0}
+  .skycase p{margin:0;font-size:15px;line-height:1.6;color:#e6eaf1}
+  .skycase .x{top:4px;right:4px}
+  @media (max-width:640px){.skycase{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:55vh}}
 .fall{padding-top:24px;padding-bottom:8px}
 .zur{font-size:13.5px;color:var(--mut);text-decoration:none}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
@@ -66,17 +75,25 @@
 #ortkarte{position:absolute;inset:0}
 .ortkarte .t{position:absolute;left:12px;top:12px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px}
 .ortkarte .n{position:absolute;left:12px;bottom:12px;right:120px;z-index:2;background:rgba(255,255,255,.92);border-radius:8px;padding:6px 9px;font-size:11.5px;color:#3F434B}
-.kein{padding:18px 22px;border:1.5px dashed var(--auto-line);background:var(--auto-bg);border-radius:16px;font-size:14px;color:var(--auto-ink)}
-.kein a{color:var(--auto-ink);font-weight:600}
+.autod{border:1.5px dashed var(--auto-line);background:var(--auto-bg);border-radius:16px;padding:0}
+.autod summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;color:var(--auto-ink);font-weight:600;min-height:44px}
+.autod summary::-webkit-details-marker{display:none}
+.autod summary small{font-weight:500;color:#8a6a4f}
+.autod[open] summary small{visibility:hidden}
+.autod .vgl{margin:0 22px 14px;font-size:14px;color:#6B5A49;line-height:1.6}
+.auto{margin:0 14px 14px;background:#fff;border-radius:12px;padding:14px 16px}
+.auto .band{display:flex;align-items:center;gap:10px;background:#F6E3CF;color:var(--auto-ink);font-weight:600;border-radius:9px;padding:10px 12px;margin-bottom:12px}
+.auto .erg{font-family:var(--disp);font-size:20px;font-weight:600;margin:0 0 6px}
+.auto p{font-size:15.5px;line-height:1.65;margin:8px 0}
+.auto .klein{font-size:13px;color:#6B5A49}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0;font-size:14px}
 dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
 @media (max-width:640px){.fall h1{font-size:26px}}</style>
 </head>
 <body>
-<div class="demo"><div class="wrap"><span>Privates Hobbyprojekt · Demoversion, nicht öffentlich beworben</span><span>Daten: UFO-Datenbank der GEP e.V. · <a href="ueber.html#entfernen">auf Wunsch sofort entfernt</a></span></div></div>
 <header class="top"><div class="wrap">
-<a class="brand" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="13" cy="13" r="4.5"/><ellipse cx="13" cy="13" rx="11.5" ry="4.5" transform="rotate(-20 13 13)"/></svg>UFO-Sichtungskarte</a>
-<nav class="nav" aria-label="Hauptmenü"><a href="index.html">Karte</a><a href="hinweis.html">Automatischer Hinweis</a><a href="ueber.html">Über das Projekt</a></nav>
+<a class="brand" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="13" cy="13" r="4.5"/><ellipse cx="13" cy="13" rx="11.5" ry="4.5" transform="rotate(-20 13 13)"/></svg>UFO-Sichtungskarte <span class="demo-tag">(Demoversion)</span></a>
+<nav class="nav" aria-label="Hauptmenü"><a href="index.html">Karte</a><a href="ueber.html"><span class="lang">Über das Projekt</span><span class="kurz">Über</span></a></nav>
 </div></header>
 <main class="wrap fall" id="inhalt"><p class="leer">Lade …</p></main>
 <p class="wrap foot">Bewertung und Fallbeschreibung: GEP e.V., UFO-Datenbank (ufo-db.com). Himmelsrechnung: eigene Berechnung mit Skyfield und JPL-Ephemeriden. Ort nur als Mittelpunkt des Postleitzahlgebiets.</p>
@@ -95,6 +112,7 @@ let HL = {};
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let raf = 0; function zeichne() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 // ---------- Himmelsansicht mit echter Kameraperspektive (stereografische Projektion) ----------
 const cv = $("cv"), ctx = cv.getContext("2d"), pano = $("pano");
 const DIRS = ["N","NO","O","SO","S","SW","W","NW"];
@@ -146,7 +164,7 @@ function size() {
   pitchMin = -10; pitch0 = 0;
   // höchste Neigung: der Punkt direkt über dir bleibt im oberen Drittel, man kippt nicht „über den Kopf hinaus“
   pitchMax = 90 - 2 * Math.atan((cy - h * .3) / (2 * S)) / RAD;
-  const q = 2; bg.width = Math.ceil(w / q); bg.height = Math.ceil(h / q);
+  const q = 4; bg.width = Math.ceil(w / q); bg.height = Math.ceil(h / q);
   return { w, h, S, halfV, q, hfov, cy };
 }
 // Kamera-Achsen aus Blickrichtung (yaw) und Neigung (pitch); Koordinaten: x = Ost, y = Nord, z = oben
@@ -355,11 +373,15 @@ function openSky(F) {
   const s = F.sky; C = { ort: F.ort, datum: F.datumDE, zeit: F.zeit, meta: s.meta, steps: s.steps, mins: s.mins, extra: s.extra, iss: null };
   HL = { [F.ort]: s.hl };
   $("sOrt").textContent = F.ort; $("sMeta").textContent = `${F.datumDE}, Meldezeit ${F.zeit} ${F.zone}` + (s.hl.length ? " · orange Kreis = von der GEP genanntes Objekt" : "");
-  $("sVerdict").innerHTML = `<button class="vt" id="vt" aria-expanded="true" aria-controls="vbody">
-      <span class="vtitle"><b>Bewertung der GEP:</b> <span>${esc(F.gep)}</span></span><span class="chev" id="chev">einklappen ▴</span></button>
-    <div class="vbody" id="vbody">${esc(F.text)}</div>`;
-  $("sVerdict").classList.remove("closed");
-  $("vt").addEventListener("click", () => setVerdict($("sVerdict").classList.contains("closed")));
+  $("sVerdict").innerHTML = `<span class="gz"><b>Bewertung der GEP:</b> ${esc(F.gep)}</span><button class="fb" id="fbBtn" aria-expanded="false" aria-controls="skycase">Fallbeschreibung</button>`;
+  let box = $("skycase");
+  if (!box) { box = document.createElement("div"); box.id = "skycase"; box.className = "skycase"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Fallbeschreibung");
+    $("sky").appendChild(box); }
+  box.innerHTML = `<button class="x" id="fbZu" aria-label="Fallbeschreibung schließen">×</button><h3>Fallbeschreibung der GEP</h3><p>${esc(F.text)}</p>`;
+  box.classList.remove("on");
+  const fb = (an) => { box.classList.toggle("on", an); $("fbBtn").setAttribute("aria-expanded", an); };
+  $("fbBtn").addEventListener("click", () => fb(!box.classList.contains("on")));
+  $("fbZu").addEventListener("click", () => fb(false));
   $("hint").style.opacity = 1;
   $("sky").classList.add("on"); document.body.style.overflow = "hidden";
   $("tb").style.display = ""; $("play").style.display = "none";
@@ -379,7 +401,7 @@ function setVerdict(open) {
 pano.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; pano.setPointerCapture(e.pointerId); $("hint").style.opacity = 0; });
 pano.addEventListener("pointermove", e => { if (!drag) return;
   const k = 1 / G.S / RAD;   // Grad pro Pixel in der Bildmitte
-  yaw = (drag.yaw - (e.clientX - drag.x) * k + 360) % 360; pitch = drag.pitch + (e.clientY - drag.y) * k; draw(); });
+  yaw = (drag.yaw - (e.clientX - drag.x) * k + 360) % 360; pitch = drag.pitch + (e.clientY - drag.y) * k; zeichne(); });
 pano.addEventListener("pointerup", e => {
   if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) {
     const r = pano.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
@@ -417,11 +439,17 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
       <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
       <p>${esc(F.text)}</p>
       ${F.medien ? '<p style="font-size:13px;color:var(--mut);margin-top:10px">Zu diesem Fall gibt es weitere Details, Fotos oder Videos im Mitgliederbereich der GEP.</p>' : ""}</section>
-    <p class="kein">Für bewertete Fälle zeigt diese Seite keinen automatischen Hinweis – die Bewertung der GEP gilt. Wie ein Hinweis bei noch offenen Fällen aussehen würde: <a href="hinweis.html">Beispiele ansehen</a></p>
+    ${F.hinweis ? `<details class="autod"><summary><span>Automatischer Hinweis – nur zum Vergleich</span><small>aufklappen</small></summary>
+      <p class="vgl">Bei Fällen, die die GEP bewertet hat, wird später kein automatischer Hinweis angezeigt – dann gilt ihre Bewertung. Für offene Fälle soll er einen ersten Anhaltspunkt geben. Hier steht er nur zum Vergleich: So hätte die automatische Prüfung den Fall eingeschätzt, ohne die Bewertung der GEP zu kennen.</p>
+      <section class="auto"><div class="band"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3 L20 18 H2 Z"/><path d="M11 9 V13"/><path d="M11 15.6 V15.7"/></svg>Automatisch erzeugter Hinweis – Achtung: keine Bewertung der GEP</div>
+      <p class="erg">${F.hinweis.ergebnis === "mögliche Erklärung" ? "Mögliche Erklärung gefunden" : "Keine automatische Erklärung gefunden"}</p>
+      <p class="klein">${esc(F.hinweis.einleitung)}</p><p>${esc(F.hinweis.bericht)}</p>
+      ${(F.hinweis.kandidaten || []).length ? "<p>" + F.hinweis.kandidaten.map(k => `<span class="tag himmel">${esc(k)}</span>`).join(" ") + "</p>" : ""}
+      <p class="klein">${esc(F.hinweis.transparenz)}</p></section></details>` : ""}
    </div>
    <aside class="rechts">
     <section class="himmelkarte" aria-labelledby="h-h"><h2 id="h-h">Himmel zur gemeldeten Zeit</h2>
-      <p>${himmel ? "Das von der GEP genannte Objekt ist im Panorama orange markiert. Mit dem Zeitregler lässt sich die Zeit vor und nach der Meldung durchspielen." : "Die GEP hat eine andere Ursache festgestellt. Das Panorama zeigt zur Orientierung, was zur gleichen Zeit am Himmel stand."}</p>
+      <p>${himmel ? "Das von der GEP genannte Objekt ist im Panorama orange markiert. Mit dem Zeitregler lässt sich die Zeit vor und nach der Meldung durchspielen." : "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Panorama zeigt trotzdem, was zur gleichen Zeit am Himmel stand."}</p>
       <button class="btn" id="himmelBtn">Himmel ansehen</button></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
       <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>
@@ -439,17 +467,19 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
 <script type="module">
 import * as maplibregl from "./assets/vendor/maplibre-gl.mjs";
 const STIL = "https://tiles.openfreemap.org/styles/positron";
-const zeichne = async (F) => {
+const ortkarte = async (F) => {
   let stil = STIL;
   try { const r = await fetch(STIL, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; }
   catch { stil = { version: 8, sources: { l: { type: "geojson", data: "daten/laender.json" } }, layers: [
     { id: "hg", type: "background", paint: { "background-color": "#F1F1EC" } },
     { id: "lf", type: "fill", source: "l", paint: { "fill-color": "#E6E6E0" } },
     { id: "ll", type: "line", source: "l", paint: { "line-color": "#fff" } }] }; }
-  const m = new maplibregl.Map({ container: "ortkarte", style: stil, center: [F.lon, F.lat], zoom: 10.3, minZoom: 5, maxZoom: 12.5,
+  const m = new maplibregl.Map({ container: "ortkarte", style: stil, center: [F.lon, F.lat], zoom: 8.3, minZoom: 5, maxZoom: 12.5,
     attributionControl: { compact: true }, cooperativeGestures: true });
   m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  new ResizeObserver(() => m.resize()).observe(document.getElementById("ortkarte"));
   m.on("load", () => {
+    m.resize();
     const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
     for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r * 1.6 * Math.cos(w), F.lat + r * Math.sin(w)]); }
     m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
@@ -457,6 +487,6 @@ const zeichne = async (F) => {
     m.addLayer({ id: "ol", type: "line", source: "o", paint: { "line-color": "#2F5BD3", "line-width": 1.6 } });
   });
 };
-if (window.FALL) zeichne(window.FALL); else window.addEventListener("fall", (e) => zeichne(e.detail), { once: true });
+if (window.FALL) ortkarte(window.FALL); else window.addEventListener("fall", (e) => ortkarte(e.detail), { once: true });
 </script>
 </body></html>

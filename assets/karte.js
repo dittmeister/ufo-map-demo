@@ -1,42 +1,63 @@
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 
 const STIL = "https://tiles.openfreemap.org/styles/positron";
+// Überkategorien: fassen die Bewertungen der GEP grob zusammen (keine eigene Einteilung)
 const KAT = {
   himmel: { name: "Himmelskörper", farbe: "#2F5BD3" },
   satellit: { name: "Satelliten", farbe: "#1F8A84" },
   flug: { name: "Fluggeräte & Ballons", farbe: "#6B7280" },
   licht: { name: "Lichteffekte", farbe: "#8B5CB8" },
-  offen: { name: "Offen", farbe: "#B8560B" },
-  sonst: { name: "Sonstiges", farbe: "#9A9A92" },
+  sonst: { name: "Sonstige Erklärungen", farbe: "#9A9A92" },
+  offen: { name: "Noch nicht bewertet", farbe: "#B8560B" },
 };
+const STATUS = { geklaert: "Erklärung der GEP", ungeklaert: "Ungeklärt laut GEP", offen: "Noch nicht bewertet" };
+const ZEIT = { 30: "letzte 30 Tage", 365: "letzte 12 Monate", 1826: "letzte 5 Jahre" };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const datum = (d) => d.split("-").reverse().join(".");
+const handy = matchMedia("(max-width: 760px)");
 
 const alle = await (await fetch("daten/faelle.json")).json();
-// Gleiche PLZ = gleicher Punkt: minimal auseinanderrücken, damit beim Hineinzoomen jeder Fall einzeln anklickbar ist
 const zaehler = {};
 for (const f of alle) {
+  f.status = f.kat === "offen" ? "offen" : /ungekl|unbekannt|unidentif/i.test(f.gep) ? "ungeklaert" : "geklaert";
+  // gleiche PLZ = gleicher Punkt: minimal auseinanderrücken, damit beim Hineinzoomen jeder Fall einzeln anklickbar ist
   const k = f.lat + "," + f.lon, n = (zaehler[k] = (zaehler[k] || 0) + 1) - 1;
   const w = n * 2.4, r = 0.0025 * Math.sqrt(n);
   f.x = f.lon + r * Math.cos(w) * 1.6; f.y = f.lat + r * Math.sin(w);
 }
 const kats = Object.keys(KAT).filter((k) => alle.some((f) => f.kat === k));
-const aktiv = new Set(kats);
 let auswahl = null, popup = null;
 
-// Filter-Bedienelemente
-$("fKat").innerHTML = kats.map((k) => `<button class="chip" data-k="${k}" aria-pressed="true"><span class="dot" style="background:${KAT[k].farbe}"></span>${KAT[k].name}</button>`).join(" ");
+// Auswahllisten füllen
+const anz = (fn) => alle.filter(fn).length;
+$("fStatus").innerHTML = `<option value="">Alle (${alle.length})</option>` +
+  Object.entries(STATUS).map(([k, n]) => `<option value="${k}">${n} (${anz((f) => f.status === k)})</option>`).join("");
+$("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map((k) => {
+  const werte = {};
+  for (const f of alle) if (f.kat === k) werte[f.gep] = (werte[f.gep] || 0) + 1;
+  return `<optgroup label="${KAT[k].name}"><option value="k:${k}">Alle: ${KAT[k].name} (${anz((f) => f.kat === k)})</option>` +
+    Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
+}).join("");
 $("legende").innerHTML = kats.map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
-const gepZahl = {};
-for (const f of alle) gepZahl[f.gep] = (gepZahl[f.gep] || 0) + 1;
-$("fGep").innerHTML += Object.entries(gepZahl).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="${esc(g)}">${esc(g)} (${n})</option>`).join("");
 
+function filterWerte() {
+  return { s: $("fStatus").value, e: $("fErkl").value, z: $("fZeit").value, o: $("fOrt").value.trim() };
+}
 function gefiltert() {
-  const z = $("fZeit").value, g = $("fGep").value, o = $("fOrt").value.trim().toLowerCase();
-  const neu = alle[0]?.datum || "2100-01-01";
-  const ab = z === "alle" ? "0" : z === "12m" ? String(+neu.slice(0, 4) - 1) + neu.slice(4) : z + "-01-01";
-  return alle.filter((f) => aktiv.has(f.kat) && f.datum >= ab && (!g || f.gep === g) && (!o || (f.ort || "").toLowerCase().includes(o)));
+  const { s, e, z, o } = filterWerte(), ol = o.toLowerCase();
+  const ab = z === "alle" ? "0" : new Date(Date.now() - z * 864e5).toISOString().slice(0, 10);
+  return alle.filter((f) => (!s || f.status === s) && f.datum >= ab && (!ol || (f.ort || "").toLowerCase().includes(ol)) &&
+    (!e || (e.startsWith("k:") ? f.kat === e.slice(2) : f.gep === e.slice(2))));
+}
+function aktiveFilter() {
+  const { s, e, z, o } = filterWerte(), a = [];
+  if (s) a.push(["fStatus", STATUS[s]]);
+  if (e) a.push(["fErkl", e.startsWith("k:") ? KAT[e.slice(2)].name : e.slice(2)]);
+  if (z !== "alle") a.push(["fZeit", ZEIT[z]]);
+  if (o) a.push(["fOrt", "„" + o + "“"]);
+  $("aktiv").innerHTML = a.map(([id, t]) => `<button data-f="${id}" aria-label="Filter ${esc(t)} entfernen">${esc(t)}<span aria-hidden="true">×</span></button>`).join("");
+  $("filterAuf").textContent = a.length ? `Filter (${a.length})` : "Filter";
 }
 const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => ({ type: "Feature", properties: { id: f.id, kat: f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } })) });
 
@@ -52,26 +73,26 @@ try {
     { id: "lf", type: "fill", source: "laender", paint: { "fill-color": "#E6E6E0" } },
     { id: "ll", type: "line", source: "laender", paint: { "line-color": "#FFFFFF", "line-width": 1.2 } }] };
 }
-const karte = new maplibregl.Map({ container: "karte", style: stil, center: [10.4, 51.15], zoom: 5, minZoom: 4, maxZoom: 14,
-  attributionControl: { compact: true }, cooperativeGestures: matchMedia("(pointer: coarse)").matches });
+const karte = new maplibregl.Map({ container: "karte", style: stil, center: [10.4, 51.15], zoom: handy.matches ? 4.6 : 5, minZoom: 4, maxZoom: 14,
+  attributionControl: { compact: true } });
 karte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+const DICHTE_BIS = 7.5;   // Dichte (Heatmap) nur rausgezoomt; ab hier nur Gruppen und Punkte, nie beides zugleich
 karte.on("load", () => {
   const daten = geo(gefiltert());
   karte.addSource("heat", { type: "geojson", data: daten });
   karte.addSource("punkte", { type: "geojson", data: daten, cluster: true, clusterRadius: 44, clusterMaxZoom: 12 });
-  karte.addLayer({ id: "heat", type: "heatmap", source: "heat", maxzoom: 9, paint: {
-    "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 4, 0.45, 9, 1.4],
-    "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 4, 11, 9, 26],
-    "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0.85, 8.5, 0],
+  karte.addLayer({ id: "heat", type: "heatmap", source: "heat", maxzoom: DICHTE_BIS, layout: { visibility: "none" }, paint: {
+    "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7.5, 1.3],
+    "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 4, 12, 7.5, 24], "heatmap-opacity": 0.85,
     "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(47,91,211,0)", 0.2, "rgba(143,166,234,0.55)", 0.45, "#8FA6EA", 0.75, "#2F5BD3", 1, "#16307A"] } });
-  karte.addLayer({ id: "gruppen", type: "circle", source: "punkte", minzoom: 6.5, filter: ["has", "point_count"], paint: {
+  karte.addLayer({ id: "gruppen", type: "circle", source: "punkte", filter: ["has", "point_count"], paint: {
     "circle-color": "#FFFFFF", "circle-stroke-color": "#14161B", "circle-stroke-width": 1.5,
     "circle-radius": ["step", ["get", "point_count"], 13, 10, 17, 50, 22] } });
-  if (mitText) karte.addLayer({ id: "gruppen-zahl", type: "symbol", source: "punkte", minzoom: 6.5, filter: ["has", "point_count"],
-    layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": "#14161B" } });
-  karte.addLayer({ id: "einzel", type: "circle", source: "punkte", minzoom: 6.5, filter: ["!", ["has", "point_count"]], paint: {
+  if (mitText) karte.addLayer({ id: "gruppen-zahl", type: "symbol", source: "punkte", filter: ["has", "point_count"],
+    layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": "#14161B" } });
+  karte.addLayer({ id: "einzel", type: "circle", source: "punkte", filter: ["!", ["has", "point_count"]], paint: {
     "circle-color": ["match", ["get", "kat"], ...kats.flatMap((k) => [k, KAT[k].farbe]), "#999"],
-    "circle-radius": ["case", ["==", ["get", "id"], ""], 9, 6], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
+    "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
@@ -89,7 +110,7 @@ karte.on("load", () => {
 function aktualisieren() {
   const d = geo(gefiltert());
   karte.getSource("heat")?.setData(d); karte.getSource("punkte")?.setData(d);
-  liste();
+  aktiveFilter(); liste();
 }
 function liste() {
   const b = karte.getBounds();
@@ -105,25 +126,33 @@ function liste() {
 function zeige(id, fliegen) {
   const f = alle.find((x) => x.id === id); if (!f) return;
   auswahl = id;
-  if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5) });
+  if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5), padding: handy.matches ? { bottom: 80 } : 0 });
   popup?.remove();
   popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
     `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div><span class="tag ${f.kat}">GEP: ${esc(f.gep)}</span><br><a href="fall.html?id=${encodeURIComponent(f.id)}">Fall und Himmel ansehen →</a></div>`).addTo(karte);
   document.querySelectorAll(".eintrag").forEach((e) => e.classList.toggle("aktiv", e.dataset.id === id));
 }
 
-$("eintraege").addEventListener("click", (e) => { const b = e.target.closest(".eintrag"); if (b) zeige(b.dataset.id, true); });
-$("fKat").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  const k = b.dataset.k; aktiv.has(k) ? aktiv.delete(k) : aktiv.add(k);
-  b.setAttribute("aria-pressed", aktiv.has(k)); aktualisieren();
+// Bedienung
+$("eintraege").addEventListener("click", (e) => {
+  const b = e.target.closest(".eintrag"); if (!b) return;
+  if (handy.matches) listeOffen(false);
+  zeige(b.dataset.id, true);
 });
-for (const id of ["fZeit", "fGep"]) $(id).addEventListener("change", aktualisieren);
+for (const id of ["fStatus", "fErkl", "fZeit"]) $(id).addEventListener("change", aktualisieren);
 $("fOrt").addEventListener("input", aktualisieren);
-function modus(nurPunkte) {
-  $("mAuto").setAttribute("aria-pressed", !nurPunkte); $("mPunkte").setAttribute("aria-pressed", nurPunkte);
-  karte.setLayoutProperty("heat", "visibility", nurPunkte ? "none" : "visible");
-  for (const l of ["gruppen", "gruppen-zahl", "einzel"]) if (karte.getLayer(l)) karte.setLayerZoomRange(l, nurPunkte ? 0 : 6.5, 24);
-}
-$("mAuto").addEventListener("click", () => modus(false));
-$("mPunkte").addEventListener("click", () => modus(true));
+$("aktiv").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const el = $(b.dataset.f); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; aktualisieren();
+});
+$("dichte").addEventListener("change", (e) => {
+  const an = e.target.checked;
+  karte.setLayoutProperty("heat", "visibility", an ? "visible" : "none");
+  for (const l of ["gruppen", "gruppen-zahl", "einzel"]) if (karte.getLayer(l)) karte.setLayerZoomRange(l, an ? DICHTE_BIS : 0, 24);
+});
+const filterOffen = (an) => { document.body.classList.toggle("filter-offen", an); $("filterAuf").setAttribute("aria-expanded", an); if (an) listeOffen(false); };
+$("filterAuf").addEventListener("click", () => filterOffen(true));
+$("filterZu").addEventListener("click", () => filterOffen(false));
+const listeOffen = (an) => { $("liste").classList.toggle("offen", an); $("listeKopf").setAttribute("aria-expanded", an); };
+$("listeKopf").addEventListener("click", () => { if (handy.matches) listeOffen(!$("liste").classList.contains("offen")); });
+aktiveFilter();
