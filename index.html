@@ -26,8 +26,14 @@
 <label><span>Status</span><select id="fStatus"></select></label>
 <label class="breit"><span>Erklärung der GEP</span><select id="fErkl"></select></label>
 <label><span>Zeitraum</span><select id="fZeit">
-<option value="alle">Alle Jahre</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 12 Monate</option><option value="1826">Letzte 5 Jahre</option>
+<option value="alle">Alle Jahre</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 12 Monate</option><option value="1826">Letzte 5 Jahre</option><option value="eigen">Eigener Zeitraum …</option>
 </select></label>
+<div class="jahre" id="jahre" hidden>
+<div class="jk"><span>Jahre</span><b id="jahrText"></b></div>
+<div class="jb"><div class="balken" id="balken" aria-hidden="true"></div><div class="spur" id="spur" aria-hidden="true"></div>
+<input type="range" id="jVon" aria-label="Von Jahr"><input type="range" id="jBis" aria-label="Bis Jahr"></div>
+<div class="jl"><span id="jMin"></span><span id="jMax"></span></div>
+</div>
 <label><span>Ort</span><input type="search" id="fOrt" placeholder="Ort suchen"></label>
 <div class="aktivf" id="aktiv" aria-live="polite"></div>
 </div>

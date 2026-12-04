@@ -48,6 +48,25 @@ $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungek
 // Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
 const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">GEP-Erklärung: ${esc(f.gep)}</span>`
   : `<span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : "offen"}">GEP: ${esc(f.gep)}</span>`;
+// Eigener Zeitraum: Schieberegler mit zwei Griffen über den Jahren, dahinter Balken mit der Zahl der Fälle pro Jahr
+const jahrVon = Math.min(...alle.map((f) => +f.datum.slice(0, 4))), jahrBis = Math.max(new Date().getFullYear(), ...alle.map((f) => +f.datum.slice(0, 4)));
+const proJahr = {}; for (const f of alle) proJahr[f.datum.slice(0, 4)] = (proJahr[f.datum.slice(0, 4)] || 0) + 1;
+const maxJahr = Math.max(...Object.values(proJahr));
+for (const id of ["jVon", "jBis"]) Object.assign($(id), { min: jahrVon, max: jahrBis, step: 1 });
+$("jVon").value = jahrVon; $("jBis").value = jahrBis;
+$("jMin").textContent = jahrVon; $("jMax").textContent = jahrBis;
+$("balken").innerHTML = Array.from({ length: jahrBis - jahrVon + 1 }, (_, i) =>
+  `<i data-j="${jahrVon + i}" style="height:${proJahr[jahrVon + i] ? Math.max(8, proJahr[jahrVon + i] / maxJahr * 100) : 0}%"></i>`).join("");
+const jahrBereich = () => { const a = +$("jVon").value, b = +$("jBis").value; return [Math.min(a, b), Math.max(a, b)]; };
+function jahreZeigen() {
+  const [a, b] = jahrBereich();
+  $("jahrText").textContent = a === b ? a : `${a} – ${b}`;
+  const pz = (j) => (j - jahrVon) / (jahrBis - jahrVon);
+  $("spur").style.setProperty("--a", pz(a)); $("spur").style.setProperty("--b", pz(b));
+  document.querySelectorAll("#balken i").forEach((i) => i.classList.toggle("an", +i.dataset.j >= a && +i.dataset.j <= b));
+  $("jahre").hidden = $("fZeit").value !== "eigen";
+}
+
 // Ansicht merken (Ausschnitt, Zoom, Filter), damit „Zurück zur Karte“ wieder an derselben Stelle landet
 let gemerkt = null;
 try { gemerkt = JSON.parse(sessionStorage.getItem("ufoAnsicht") || "null"); } catch {}
@@ -56,7 +75,7 @@ if (h) gemerkt = { ...(gemerkt || {}), z: +h[1], lat: +h[2], lon: +h[3] };
 if (gemerkt?.f) for (const [id, v] of Object.entries(gemerkt.f)) { const el = $(id); if (el && [...(el.options || [{ value: v }])].some((o) => o.value === v)) el.value = v; }
 function merken() {
   const c = karte.getCenter(), z = karte.getZoom();
-  const f = Object.fromEntries(["fStatus", "fErkl", "fZeit", "fOrt"].map((id) => [id, $(id).value]));
+  const f = Object.fromEntries(["fStatus", "fErkl", "fZeit", "fOrt", "jVon", "jBis"].map((id) => [id, $(id).value]));
   try { sessionStorage.setItem("ufoAnsicht", JSON.stringify({ z, lat: c.lat, lon: c.lng, f })); } catch {}
   history.replaceState(null, "", `#${z.toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
 }
@@ -65,15 +84,16 @@ function filterWerte() {
 }
 function gefiltert() {
   const { s, e, z, o } = filterWerte(), ol = o.toLowerCase();
-  const ab = z === "alle" ? "0" : new Date(Date.now() - z * 864e5).toISOString().slice(0, 10);
-  return alle.filter((f) => (!s || f.status === s) && f.datum >= ab && (!ol || (f.ort || "").toLowerCase().includes(ol)) &&
+  const ab = z === "alle" || z === "eigen" ? "0" : new Date(Date.now() - z * 864e5).toISOString().slice(0, 10);
+  const [ja, jb] = z === "eigen" ? jahrBereich() : [0, 9999];
+  return alle.filter((f) => (!s || f.status === s) && f.datum >= ab && +f.datum.slice(0, 4) >= ja && +f.datum.slice(0, 4) <= jb && (!ol || (f.ort || "").toLowerCase().includes(ol)) &&
     (!e || (e.startsWith("k:") ? f.kat === e.slice(2) : f.gep === e.slice(2))));
 }
 function aktiveFilter() {
   const { s, e, z, o } = filterWerte(), a = [];
   if (s) a.push(["fStatus", STATUS[s]]);
   if (e) a.push(["fErkl", e.startsWith("k:") ? KAT[e.slice(2)].name : e.slice(2)]);
-  if (z !== "alle") a.push(["fZeit", ZEIT[z]]);
+  if (z !== "alle") a.push(["fZeit", z === "eigen" ? $("jahrText").textContent : ZEIT[z]]);
   if (o) a.push(["fOrt", "„" + o + "“"]);
   $("aktiv").innerHTML = a.map(([id, t]) => `<button data-f="${id}" aria-label="Filter ${esc(t)} entfernen">${esc(t)}<span aria-hidden="true">×</span></button>`).join("");
   $("filterAuf").textContent = a.length ? `Filter (${a.length})` : "Filter";
@@ -206,7 +226,10 @@ $("eintraege").addEventListener("click", (e) => {
   if (handy.matches) listeOffen(false);
   zeige(b.dataset.id, true);
 });
-for (const id of ["fStatus", "fErkl", "fZeit"]) $(id).addEventListener("change", aktualisieren);
+for (const id of ["fStatus", "fErkl", "fZeit"]) $(id).addEventListener("change", () => { jahreZeigen(); aktualisieren(); });
+let jahrRaf = 0;
+for (const id of ["jVon", "jBis"]) $(id).addEventListener("input", () => { jahreZeigen(); cancelAnimationFrame(jahrRaf); jahrRaf = requestAnimationFrame(aktualisieren); });
+jahreZeigen();
 let suchTimer = 0;
 function zuTreffern() {
   const o = $("fOrt").value.trim(), t = o ? gefiltert() : []; if (!t.length) return;
@@ -217,7 +240,7 @@ $("fOrt").addEventListener("input", () => { aktualisieren(); clearTimeout(suchTi
 $("fOrt").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(suchTimer); zuTreffern(); filterOffen(false); $("fOrt").blur(); } });
 $("aktiv").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  const el = $(b.dataset.f); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; aktualisieren();
+  const el = $(b.dataset.f); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; jahreZeigen(); aktualisieren();
 });
 $("dichte").addEventListener("change", (e) => {
   const an = e.target.checked;
