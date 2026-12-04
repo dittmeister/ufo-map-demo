@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041731">
-<link rel="stylesheet" href="assets/site.css?v=202612041731">
-<script src="assets/menue.js?v=202612041731" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041749">
+<link rel="stylesheet" href="assets/site.css?v=202612041749">
+<script src="assets/menue.js?v=202612041749" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -97,7 +97,8 @@
 .bl-pfeil{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);
   color:var(--ink);text-decoration:none;font-size:22px;line-height:1;-webkit-tap-highlight-color:transparent}
 @media (hover:hover){.bl-pfeil:hover{background:var(--bg);color:var(--ink)}}   /* nur mit Maus: am Handy bliebe der Effekt hängen */
-.bl-pfeil:active{background:var(--line)} .bl-pfeil.aus{opacity:.3}
+.bl-pfeil{transition:transform .1s,background .1s}
+.bl-pfeil:active{background:var(--line);transform:scale(.92)} .bl-pfeil.aus{opacity:.3}
 @media (max-width:640px){.kopfzeile{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
   .kopfzeile:empty{display:none}
   .oben{flex-direction:column;align-items:stretch;row-gap:16px}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
@@ -614,6 +615,7 @@ document.addEventListener("keydown", (e) => {   // Pfeiltasten am Rechner
   if (e.key === "ArrowLeft") blaettere(NAV.vor, -1); else if (e.key === "ArrowRight") blaettere(NAV.nach, 1);
 });
 // Wischen am Handy: nach links = nächster Fall, nach rechts = vorheriger (nicht auf Ortskarte und Himmelsbild)
+document.addEventListener("touchstart", () => {}, { passive: true });   // iPhone zeigt „gedrückt“ (:active) nur mit Berührungs-Lauscher
 let tx = null;
 $("inhalt").addEventListener("touchstart", (e) => {
   tx = e.touches.length === 1 && !e.target.closest(".ortkarte,.vorschau") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;

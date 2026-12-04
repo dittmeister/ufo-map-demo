@@ -34,13 +34,13 @@ let auswahl = null, popup = null;
 
 // Auswahllisten füllen
 const anz = (fn) => alle.filter(fn).length;
-$("fStatus").innerHTML = `<option value="">Alle (${alle.length})</option>` +
-  Object.entries(STATUS).map(([k, n]) => `<option value="${k}">${n} (${anz((f) => f.status === k)})</option>`).join("");
+$("fStatus").innerHTML = `<option value="" data-name="Alle">Alle (${alle.length})</option>` +
+  Object.entries(STATUS).map(([k, n]) => `<option value="${k}" data-name="${n}">${n} (${anz((f) => f.status === k)})</option>`).join("");
 $("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map((k) => {
   const werte = {};
   for (const f of alle) if (f.kat === k) werte[f.gep] = (werte[f.gep] || 0) + 1;
-  return `<optgroup label="${KAT[k].name}"><option value="k:${k}">Alle: ${KAT[k].name} (${anz((f) => f.kat === k)})</option>` +
-    Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
+  return `<optgroup label="${KAT[k].name}"><option value="k:${k}" data-name="Alle: ${KAT[k].name}">Alle: ${KAT[k].name} (${anz((f) => f.kat === k)})</option>` +
+    Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}" data-name="${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
 }).join("");
 $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
   `<span class="lz">Erklärt von der GEP:</span>` + kats.filter((k) => k !== "offen").map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
@@ -82,12 +82,22 @@ function merken() {
 function filterWerte() {
   return { s: $("fStatus").value, e: $("fErkl").value, z: $("fZeit").value, o: $("fOrt").value.trim() };
 }
-function gefiltert() {
-  const { s, e, z, o } = filterWerte(), ol = o.toLowerCase();
+function gefiltert(ohne) {     // ohne = "s" oder "e": diesen Filter auslassen (für die Zahlen in den Auswahllisten)
+  const w = filterWerte(), s = ohne === "s" ? "" : w.s, e = ohne === "e" ? "" : w.e, z = w.z, o = w.o, ol = o.toLowerCase();
   const ab = z === "alle" || z === "eigen" ? "0" : new Date(Date.now() - z * 864e5).toISOString().slice(0, 10);
   const [ja, jb] = z === "eigen" ? jahrBereich() : [0, 9999];
   return alle.filter((f) => (!s || f.status === s) && f.datum >= ab && +f.datum.slice(0, 4) >= ja && +f.datum.slice(0, 4) <= jb && (!ol || (f.ort || "").toLowerCase().includes(ol)) &&
     (!e || (e.startsWith("k:") ? f.kat === e.slice(2) : f.gep === e.slice(2))));
+}
+// Zahlen in den Auswahllisten: berücksichtigen alle anderen Filter (z. B. „letzte 12 Monate“), so sieht man vorher, ob sich ein Filter lohnt
+function zahlen() {
+  const ohneS = gefiltert("s"), ohneE = gefiltert("e");
+  for (const o of $("fStatus").options) o.textContent = `${o.dataset.name} (${o.value ? ohneS.filter((f) => f.status === o.value).length : ohneS.length})`;
+  for (const o of $("fErkl").options) {
+    if (!o.value) continue;
+    const v = o.value.slice(2), n = o.value.startsWith("k:") ? ohneE.filter((f) => f.kat === v).length : ohneE.filter((f) => f.gep === v).length;
+    o.textContent = `${o.dataset.name} (${n})`;
+  }
 }
 function aktiveFilter() {
   const { s, e, z, o } = filterWerte(), a = [];
@@ -175,9 +185,11 @@ karte.on("load", () => {
 });
 
 function aktualisieren() {
-  const d = geo(gefiltert());
+  const treffer = gefiltert(), d = geo(treffer);
+  // fällt der markierte Fall durch den Filter heraus, wird er abgewählt (sonst bliebe ein Kreis ohne Fall stehen)
+  if (auswahl && !treffer.some((f) => f.id === auswahl)) { schliesseFall(); popup?.remove(); popup = null; abwaehlen(); }
   karte.getSource("heat")?.setData(d); karte.getSource("punkte")?.setData(d);
-  aktiveFilter(); liste(); merken();
+  aktiveFilter(); zahlen(); liste(); merken();
 }
 function liste() {
   const b = karte.getBounds();
@@ -262,7 +274,7 @@ $("eintraege").addEventListener("click", (e) => {
 for (const id of ["fStatus", "fErkl", "fZeit"]) for (const ev of ["change", "input"]) $(id).addEventListener(ev, () => { jahreZeigen(); aktualisieren(); });   // iPhone: beide Ereignisse
 let jahrRaf = 0;
 for (const id of ["jVon", "jBis"]) $(id).addEventListener("input", () => { jahreZeigen(); cancelAnimationFrame(jahrRaf); jahrRaf = requestAnimationFrame(aktualisieren); });
-jahreZeigen();
+jahreZeigen(); zahlen();
 let suchTimer = 0;
 function zuTreffern() {
   const o = $("fOrt").value.trim(), t = o ? gefiltert() : []; if (!t.length) return;
