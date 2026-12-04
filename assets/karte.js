@@ -166,7 +166,10 @@ karte.on("load", () => {
   // zuletzt angesehener Fall bleibt beim Zurückkommen markiert
   let zuletzt = null; try { zuletzt = sessionStorage.getItem("ufoZuletzt"); } catch {}
   const zf = zuletzt && alle.find((x) => x.id === zuletzt);
-  if (zf) zeige(zf.id, false);   // wie verlassen: markiert und mit Fallkarte (Handy) bzw. Fenster (Rechner), ohne Puls
+  if (zf) {   // wie verlassen: markiert und mit Fallkarte (Handy) bzw. Fenster (Rechner); sobald die Karte steht, einmal pulsieren
+    zeige(zf.id, false);
+    karte.once("idle", () => { if (auswahl === zf.id) markiere(zf, true, 1); });
+  }
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
@@ -205,13 +208,13 @@ function liste() {
 }
 const LEER = { type: "FeatureCollection", features: [] };
 let pulsRaf = 0;
-function markiere(f, pulsieren = true) {
+function markiere(f, pulsieren = true, MAL = 2) {
   karte.getSource("gewaehlt")?.setData({ type: "FeatureCollection", features: [{ type: "Feature",
     properties: { c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
   cancelAnimationFrame(pulsRaf);
   if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
   // zwei Ringe: jeder startet direkt am Punkt, wächst nach außen und blendet dabei aus; kurze Pause, dann der nächste
-  const start = performance.now(), DAUER = 1400, LAUF = 0.85, MAL = 2;
+  const start = performance.now(), DAUER = 1400, LAUF = 0.85;
   const schritt = (t) => {
     const k = (t - start) / DAUER;
     if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
