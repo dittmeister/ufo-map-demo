@@ -168,7 +168,7 @@ karte.on("load", () => {
   const zf = zuletzt && alle.find((x) => x.id === zuletzt);
   if (zf) {   // wie verlassen: markiert und mit Fallkarte (Handy) bzw. Fenster (Rechner); sobald die Karte steht, einmal pulsieren
     zeige(zf.id, false);
-    karte.once("idle", () => { if (auswahl === zf.id) markiere(zf, true, 1); });
+    karte.once("idle", () => setTimeout(() => { if (auswahl === zf.id) markiere(zf, true, 1); }, 300));
   }
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
