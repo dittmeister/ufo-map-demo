@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041413">
-<link rel="stylesheet" href="assets/site.css?v=202612041413">
-<script src="assets/menue.js?v=202612041413" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041420">
+<link rel="stylesheet" href="assets/site.css?v=202612041420">
+<script src="assets/menue.js?v=202612041420" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -515,7 +515,7 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
    <div class="links">
     <section class="card block gepb" aria-labelledby="h-gep"><h2 id="h-gep">Bewertung der GEP</h2>
       <p class="wert">${esc(F.gep)}</p>
-      <p>Der Fall wurde von der GEP e.V. bewertet (${KAT[F.kat] || "andere Ursache"}).</p></section>
+      <p>${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet." : "Der Fall wurde von der GEP e.V. bewertet (" + (KAT[F.kat] || "andere Ursache") + ")."}</p></section>
     <section class="card block beschr" aria-labelledby="h-b"><h2 id="h-b">Fallbeschreibung</h2>
       <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
       <p>${esc(F.text)}</p>
