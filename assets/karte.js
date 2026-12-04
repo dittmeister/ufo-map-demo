@@ -142,9 +142,18 @@ karte.on("load", () => {
   karte.addLayer({ id: "einzel", type: "circle", source: "punkte", filter: ["!", ["has", "point_count"]], paint: {
     "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
     "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
-  // Ring um den ausgewählten Fall
-  karte.addLayer({ id: "auswahl", type: "circle", source: "punkte", filter: ["==", ["get", "id"], ""], paint: {
-    "circle-radius": 12, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
+  // Ausgewählter Fall: eigene Ebene über den Gruppen, damit er auch sichtbar ist, wenn er in einer Gruppe steckt
+  karte.addSource("gewaehlt", { type: "geojson", data: LEER });
+  karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {
+    "circle-radius": 12, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2, "circle-stroke-opacity": 0 } });
+  karte.addLayer({ id: "gew-ring", type: "circle", source: "gewaehlt", paint: {
+    "circle-radius": 13, "circle-color": "rgba(255,255,255,.9)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
+  karte.addLayer({ id: "gew-punkt", type: "circle", source: "gewaehlt", paint: {
+    "circle-radius": 6.5, "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"] } });
+  // zuletzt angesehener Fall bleibt beim Zurückkommen markiert
+  let zuletzt = null; try { zuletzt = sessionStorage.getItem("ufoZuletzt"); } catch {}
+  const zf = zuletzt && alle.find((x) => x.id === zuletzt);
+  if (zf) { auswahl = zf.id; markiere(zf, false); }
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
@@ -171,6 +180,7 @@ function liste() {
   const b = karte.getBounds();
   const sichtbar = gefiltert().filter((f) => b.contains([f.x, f.y]));
   $("anzahl").textContent = `${sichtbar.length} Sichtung${sichtbar.length === 1 ? "" : "en"}`;
+  try { sessionStorage.setItem("ufoFolge", JSON.stringify(sichtbar.map((f) => f.id))); } catch {}
   $("eintraege").innerHTML = sichtbar.length ? sichtbar.slice(0, 250).map((f) => `
     <button class="eintrag${f.id === auswahl ? " aktiv" : ""}" data-id="${f.id}">
       <span class="z1"><b>${esc(f.ort)}</b><small>${datum(f.datum)}</small></span>
@@ -178,10 +188,29 @@ function liste() {
       <span>${schild(f)}</span>
     </button>`).join("") : `<p class="leer">Keine Sichtungen in diesem Ausschnitt. Herauszoomen oder Filter ändern.</p>`;
 }
+const LEER = { type: "FeatureCollection", features: [] };
+let pulsRaf = 0;
+function markiere(f, pulsieren = true) {
+  karte.getSource("gewaehlt")?.setData({ type: "FeatureCollection", features: [{ type: "Feature",
+    properties: { c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
+  cancelAnimationFrame(pulsRaf);
+  if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
+  const start = performance.now(), DAUER = 900, MAL = 3;      // dreimal sanft nach außen pulsieren, dann ruhig
+  const schritt = (t) => {
+    const k = (t - start) / DAUER;
+    if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
+    const x = k % 1;
+    karte.setPaintProperty("gew-puls", "circle-radius", 13 + 18 * x);
+    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0.7 * (1 - x));
+    pulsRaf = requestAnimationFrame(schritt);
+  };
+  pulsRaf = requestAnimationFrame(schritt);
+}
 function zeige(id, fliegen) {
   const f = alle.find((x) => x.id === id); if (!f) return;
   auswahl = id;
-  karte.setFilter("auswahl", ["==", ["get", "id"], id]);
+  markiere(f);
+  try { sessionStorage.setItem("ufoZuletzt", id); } catch {}
   const link = `fall.html?id=${encodeURIComponent(f.id)}`;
   vorladen(f.id);
   popup?.remove(); popup = null;
@@ -191,11 +220,10 @@ function zeige(id, fliegen) {
       ${schild(f)}<a class="fk-los" href="${link}">Fall ansehen</a>`;
     const fk = $("fallkarte"); fk.classList.add("on"); fk.setAttribute("aria-hidden", "false");
     $("liste").classList.add("weg"); listeOffen(false);
-    const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]);
-    if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5), padding: { bottom: h } });
-    else if (p.y > karte.getCanvas().clientHeight - h) karte.easeTo({ center: [f.x, f.y], padding: { bottom: h } });
+    const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]), c = karte.getCanvas();
+    if (p.y > c.clientHeight - h || p.y < 70 || p.x < 20 || p.x > c.clientWidth - 20) karte.easeTo({ center: [f.x, f.y], padding: { bottom: h } });
   } else {
-    if (fliegen) karte.flyTo({ center: [f.x, f.y], zoom: Math.max(karte.getZoom(), 10.5) });
+    if (!karte.getBounds().contains([f.x, f.y])) karte.easeTo({ center: [f.x, f.y] });
     popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
       `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div>${schild(f)}<br><a href="${link}">Fall ansehen →</a></div>`).addTo(karte);
     popup.on("close", () => { if (auswahl === id) abwaehlen(); });
@@ -212,7 +240,8 @@ function vorladen(id) {
 document.addEventListener("click", (e) => { const a = e.target.closest(".fk-los,.pop a"); if (a) a.classList.add("laedt"); });
 addEventListener("pageshow", () => document.querySelectorAll(".laedt").forEach((a) => a.classList.remove("laedt")));
 function abwaehlen() {
-  auswahl = null; karte.setFilter("auswahl", ["==", ["get", "id"], ""]);
+  auswahl = null; cancelAnimationFrame(pulsRaf); karte.getSource("gewaehlt")?.setData(LEER);
+  try { sessionStorage.removeItem("ufoZuletzt"); } catch {}
   document.querySelectorAll(".eintrag.aktiv").forEach((e) => e.classList.remove("aktiv"));
 }
 function schliesseFall() {

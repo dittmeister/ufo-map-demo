@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041420">
-<link rel="stylesheet" href="assets/site.css?v=202612041420">
-<script src="assets/menue.js?v=202612041420" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041609">
+<link rel="stylesheet" href="assets/site.css?v=202612041609">
+<script src="assets/menue.js?v=202612041609" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -89,6 +89,14 @@
   }
 .fall{padding-top:24px;padding-bottom:8px}
 .zur{font-size:13.5px;color:var(--mut);text-decoration:none}
+.oben{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.blaettern{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink);-webkit-user-select:none;user-select:none}
+.blaettern span{padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.blaettern small{color:var(--mut);font-size:12.5px}
+.bl-pfeil{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);text-decoration:none;font-size:22px;line-height:1;-webkit-tap-highlight-color:transparent}
+.bl-pfeil:hover{background:var(--bg);color:var(--ink)} .bl-pfeil.aus{opacity:.3}
+@media (max-width:640px){.oben{flex-direction:column;align-items:stretch}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
 .fall .meta{color:var(--mut);margin:0 0 22px} .fall .meta .nw{white-space:nowrap}
 .spalten{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
@@ -506,9 +514,14 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
   const himmel = F.kat === "himmel";
   const st0 = F.sky.steps[F.sky.mins.indexOf(0)];
   const zuHell = st0[2].some(([k]) => F.sky.hl.includes(F.sky.meta[k].name) && !visible(F.sky.meta[k], st0[0]));
+  // Blättern: Fälle, die auf der Karte gerade im Ausschnitt lagen (mit Filter), in derselben Reihenfolge wie die Liste
+  let folge = []; try { folge = JSON.parse(sessionStorage.getItem("ufoFolge") || "[]"); sessionStorage.setItem("ufoZuletzt", F.id); } catch {}
+  const pos = folge.indexOf(F.id), vor = folge[pos - 1], nach = folge[pos + 1];
+  const pfeil = (z, t, l) => z ? `<a class="bl-pfeil" href="fall.html?id=${encodeURIComponent(z)}" aria-label="${l}" data-z="${esc(z)}">${t}</a>` : `<span class="bl-pfeil aus" aria-hidden="true">${t}</span>`;
+  const blaettern = pos >= 0 && folge.length > 1 ? `<nav class="blaettern" aria-label="Fälle blättern">${pfeil(vor, "‹", "Vorheriger Fall")}<span>Fall ${pos + 1} von ${folge.length} <small>im Kartenausschnitt</small></span>${pfeil(nach, "›", "Nächster Fall")}</nav>` : "";
   const sonne = st0[0], tageszeit = sonne > -2 ? "hk-tag" : sonne > -12 ? "hk-daemmerung" : "hk-nacht";
   $("inhalt").innerHTML = `
-  <a class="zur" href="index.html">← Zurück zur Karte</a>
+  <div class="oben"><a class="zur" href="index.html">← Zurück zur Karte</a>${blaettern}</div>
   <h1>${esc(F.ort)}</h1>
   <p class="meta">${[esc(F.land), F.datumDE, F.zeit + " Uhr (" + F.zone + ")", "Fall " + esc(F.nr)].map(t => `<span class="nw">${t}</span>`).join(" · ")}</p>
   <div class="spalten">
@@ -542,6 +555,13 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
    </aside>
   </div>`;
   $("himmelBtn").addEventListener("click", () => openSky(F));
+  // nächsten Fall schon vorladen; Pfeiltasten am Rechner blättern
+  if (nach) fetch("daten/fall/" + encodeURIComponent(nach) + ".json").catch(() => {});
+  document.addEventListener("keydown", (e) => {
+    if ($("sky").classList.contains("on") || e.target.closest("input,textarea")) return;
+    const z = e.key === "ArrowLeft" ? vor : e.key === "ArrowRight" ? nach : null;
+    if (z) location.href = "fall.html?id=" + encodeURIComponent(z);
+  });
   $("vorschauBtn").addEventListener("click", () => openSky(F));
   const vz = $("vorschau"); let vb = 0;
   new ResizeObserver(() => { if (vz.clientWidth && vz.clientWidth !== vb) { vb = vz.clientWidth; vorschau(F, vz); } }).observe(vz);
