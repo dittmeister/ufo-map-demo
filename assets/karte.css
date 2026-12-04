@@ -8,7 +8,7 @@
 .filter label input{min-width:150px} .filter label select{width:auto}
 .filter label.breit select{max-width:340px}
 .filter .fkopf{display:none}
-.jahre{width:300px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
+.jahre{width:300px;margin:0 14px -13px 4px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
 .jahre[hidden]{display:none}
 .jahre .jk{display:flex;justify-content:space-between;align-items:baseline;font-weight:500}
 .jahre .jk b{color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -91,7 +91,7 @@
   .filter .fkopf h2{font-size:18px}
   .fertig{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 18px;min-height:40px}
   .filter label select,.filter label input,.filter label.breit select{min-width:0;max-width:none;width:100%;min-height:44px;font-size:16px}
-  .jahre{width:100%} .jahre .jb{height:54px;--t:15px;--mitte:17px} .jahre .balken{height:28px;left:15px;right:15px}
+  .jahre{width:100%;margin:0} .jahre .jb{height:54px;--t:15px;--mitte:17px} .jahre .balken{height:28px;left:15px;right:15px}
   .jahre input{height:30px}
   .jahre input::-webkit-slider-thumb{width:30px;height:30px;margin-top:-13px;border-radius:15px}
   .jahre input::-moz-range-thumb{width:26px;height:26px}

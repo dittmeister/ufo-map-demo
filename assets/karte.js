@@ -226,7 +226,7 @@ $("eintraege").addEventListener("click", (e) => {
   if (handy.matches) listeOffen(false);
   zeige(b.dataset.id, true);
 });
-for (const id of ["fStatus", "fErkl", "fZeit"]) $(id).addEventListener("change", () => { jahreZeigen(); aktualisieren(); });
+for (const id of ["fStatus", "fErkl", "fZeit"]) for (const ev of ["change", "input"]) $(id).addEventListener(ev, () => { jahreZeigen(); aktualisieren(); });   // iPhone: beide Ereignisse
 let jahrRaf = 0;
 for (const id of ["jVon", "jBis"]) $(id).addEventListener("input", () => { jahreZeigen(); cancelAnimationFrame(jahrRaf); jahrRaf = requestAnimationFrame(aktualisieren); });
 jahreZeigen();
