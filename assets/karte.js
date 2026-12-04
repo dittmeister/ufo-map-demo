@@ -195,7 +195,9 @@ function aktualisieren() {
   aktiveFilter(); zahlen(); liste(); merken();
 }
 function liste() {
-  const b = karte.getBounds();
+  // am Handy deckt der Listenkopf den unteren Kartenrand ab: was darunter liegt, zählt nicht als „im Kartenausschnitt“
+  let b = karte.getBounds();
+  if (handy.matches) { const c = karte.getCanvas(); b = new maplibregl.LngLatBounds(karte.unproject([0, c.clientHeight - 74]), karte.unproject([c.clientWidth, 0])); }
   const sichtbar = gefiltert().filter((f) => b.contains([f.x, f.y]));
   $("anzahl").textContent = `${sichtbar.length} Sichtung${sichtbar.length === 1 ? "" : "en"}`;
   try { sessionStorage.setItem("ufoFolge", JSON.stringify(sichtbar.map((f) => f.id))); } catch {}
