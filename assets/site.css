@@ -68,6 +68,20 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;cursor:pointer
   body.menue-offen .top .nav{display:flex}
   .top .nav a{padding:14px 2px;border-bottom:1px solid var(--line);color:var(--ink)}
   .top .nav a[aria-current=page]{font-weight:600;border-bottom-color:var(--line)}
-  .top .nav a.melden{margin-top:14px;border:1.5px solid var(--himmel);color:var(--himmel);text-align:center;padding:13px;font-weight:600}
+  .top .nav a.melden{border:0;border-radius:0;color:var(--himmel);padding:14px 2px;font-weight:500;background:none}
 }
 html,body{overflow-x:hidden}
+
+/* Dialog vor dem Wechsel zur GEP */
+dialog.weiter{border:0;padding:26px 26px 22px;border-radius:18px;max-width:440px;width:calc(100% - 32px);background:var(--card);color:var(--ink);
+  box-shadow:0 24px 70px rgba(20,22,27,.28)}
+dialog.weiter::backdrop{background:rgba(20,22,27,.45)}
+dialog.weiter h2{margin:0 0 10px;font-family:var(--disp);font-size:21px;font-weight:600}
+dialog.weiter p{margin:0 0 22px;font-size:15px;line-height:1.55;color:#3F434B}
+.weiter-knoepfe{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.weiter-los,.weiter-ab{font:inherit;font-size:15px;font-weight:600;border-radius:12px;padding:12px 18px;cursor:pointer;text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
+.weiter-los{background:var(--himmel);color:#fff;border:0}
+.weiter-los:hover,.weiter-los:visited{color:#fff} .weiter-los:hover{filter:brightness(1.08)}
+.weiter-ab{background:none;border:1px solid var(--line);color:var(--ink)}
+.weiter-ab:hover{background:var(--bg)}
+@media (max-width:520px){.weiter-knoepfe{flex-direction:column-reverse}.weiter-los,.weiter-ab{width:100%;padding:14px}}
