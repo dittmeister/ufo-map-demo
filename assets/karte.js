@@ -166,7 +166,7 @@ karte.on("load", () => {
   // zuletzt angesehener Fall bleibt beim Zurückkommen markiert
   let zuletzt = null; try { zuletzt = sessionStorage.getItem("ufoZuletzt"); } catch {}
   const zf = zuletzt && alle.find((x) => x.id === zuletzt);
-  if (zf) { auswahl = zf.id; markiere(zf, false); }
+  if (zf) zeige(zf.id, false);   // wie verlassen: markiert und mit Fallkarte (Handy) bzw. Fenster (Rechner), ohne Puls
   for (const l of ["gruppen", "einzel"]) {
     karte.on("mouseenter", l, () => (karte.getCanvas().style.cursor = "pointer"));
     karte.on("mouseleave", l, () => (karte.getCanvas().style.cursor = ""));
