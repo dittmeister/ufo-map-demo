@@ -144,8 +144,9 @@ karte.on("load", () => {
     "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
   // Ausgewählter Fall: eigene Ebene über den Gruppen, damit er auch sichtbar ist, wenn er in einer Gruppe steckt
   karte.addSource("gewaehlt", { type: "geojson", data: LEER });
-  karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {     // weiche Welle in der Farbe des Falls
-    "circle-radius": 7, "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"], "circle-opacity": 0, "circle-blur": 0.25 } });
+  karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {     // heller, breiter Ring in der Farbe des Falls
+    "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
+    "circle-stroke-width": 5, "circle-stroke-opacity": 0 } });
   karte.addLayer({ id: "gew-ring", type: "circle", source: "gewaehlt", paint: {
     "circle-radius": 13, "circle-color": "rgba(255,255,255,.9)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
   karte.addLayer({ id: "gew-punkt", type: "circle", source: "gewaehlt", paint: {
@@ -194,15 +195,15 @@ function markiere(f, pulsieren = true) {
   karte.getSource("gewaehlt")?.setData({ type: "FeatureCollection", features: [{ type: "Feature",
     properties: { c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
   cancelAnimationFrame(pulsRaf);
-  if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-opacity", 0);
-  // zwei Wellen: jede wächst aus dem Punkt heraus und wird dabei durchsichtig – die nächste beginnt wieder im Punkt
-  const start = performance.now(), DAUER = 1300, MAL = 2;
+  if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
+  // zwei Ringe: jeder startet direkt am Punkt, wächst nach außen und blendet dabei aus; kurze Pause, dann der nächste
+  const start = performance.now(), DAUER = 1400, LAUF = 0.85, MAL = 2;
   const schritt = (t) => {
     const k = (t - start) / DAUER;
-    if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-opacity", 0);
-    const x = k % 1, e = 1 - Math.pow(1 - x, 2.2);                              // weich abbremsend nach außen
-    karte.setPaintProperty("gew-puls", "circle-radius", 7 + 30 * e);
-    karte.setPaintProperty("gew-puls", "circle-opacity", 0.45 * (1 - x));
+    if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
+    const x = Math.min((k % 1) / LAUF, 1), e = 1 - Math.pow(1 - x, 2);
+    karte.setPaintProperty("gew-puls", "circle-radius", 17 + 24 * e);
+    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", x >= 1 ? 0 : 0.5 * (1 - x));
     pulsRaf = requestAnimationFrame(schritt);
   };
   pulsRaf = requestAnimationFrame(schritt);

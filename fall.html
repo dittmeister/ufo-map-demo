@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041651">
-<link rel="stylesheet" href="assets/site.css?v=202612041651">
-<script src="assets/menue.js?v=202612041651" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041712">
+<link rel="stylesheet" href="assets/site.css?v=202612041712">
+<script src="assets/menue.js?v=202612041712" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -517,7 +517,11 @@ async function wechsel(html, r, oben) {
   if (weich) await el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-r * 28}px)` }],
                               { duration: 130, easing: "ease-in" }).finished.catch(() => {});
   el.innerHTML = html; $("kopfzeile").innerHTML = oben;
-  if (r) window.scrollTo(0, 0);
+  if (r) {
+    // am Handy: war der Seitenkopf schon weggescrollt, bleibt er beim Fallwechsel weg (erst beim Hochscrollen wieder da)
+    const kopf = document.querySelector(".top").offsetHeight;
+    window.scrollTo(0, matchMedia("(max-width:640px)").matches && window.scrollY >= kopf ? kopf : 0);
+  }
   if (weich) el.animate([{ opacity: 0, transform: `translateX(${r * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
 }
 async function zeigeFall(id, richtung = 0) {
