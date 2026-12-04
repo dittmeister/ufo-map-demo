@@ -239,8 +239,12 @@ function zeige(id, fliegen) {
       ${schild(f)}<a class="fk-los" href="${link}">Fall ansehen</a>`;
     const fk = $("fallkarte"); fk.classList.add("on"); fk.setAttribute("aria-hidden", "false");
     $("liste").classList.add("weg"); listeOffen(false);
-    const h = fk.offsetHeight + 40, p = karte.project([f.x, f.y]), c = karte.getCanvas();
-    if (p.y > c.clientHeight - h || p.y < 70 || p.x < 20 || p.x > c.clientWidth - 20) karte.easeTo({ center: [f.x, f.y], padding: { bottom: h } });
+    // nur so weit verschieben wie nötig: unten knapp über die Fallkarte, links/rechts weg vom Rand; oben nie
+    // (zentrieren würde den Ausschnitt und damit die Liste stark verändern)
+    const p = karte.project([f.x, f.y]), c = karte.getCanvas(), unten = c.clientHeight - fk.offsetHeight - 36, RAND = 30;
+    const dx = p.x < RAND ? p.x - RAND : p.x > c.clientWidth - RAND ? p.x - (c.clientWidth - RAND) : 0;
+    const dy = p.y > unten ? p.y - unten : 0;
+    if (dx || dy) karte.panBy([dx, dy], { duration: 350 });
   } else {
     if (!karte.getBounds().contains([f.x, f.y])) karte.easeTo({ center: [f.x, f.y] });
     popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
