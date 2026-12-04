@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041722">
-<link rel="stylesheet" href="assets/site.css?v=202612041722">
-<script src="assets/menue.js?v=202612041722" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041731">
+<link rel="stylesheet" href="assets/site.css?v=202612041731">
+<script src="assets/menue.js?v=202612041731" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -444,8 +444,20 @@ function openSky(F) {
   $("tb").style.display = ""; $("play").style.display = "none";
   G = size(); yaw = s.yaw; pitch = pitch0;
   const mid = s.mins.indexOf(0); $("t").max = s.mins.length - 1; $("t").value = mid; setStep(mid);
-  $("ticks").innerHTML = [-60, -30, 0, 30, 60].map((m) => [m, s.mins.indexOf(m)]).filter(([, j]) => j >= 0)
-    .map(([m, j]) => `<span class="${m === 0 ? "null" : ""}" style="left:${j / (s.mins.length - 1) * 100}%"><i></i>${m === 0 ? "Meldung" : (m > 0 ? "+" : "−") + Math.abs(m)}</span>`).join("");
+  // Zeitstriche über die ganze Leiste: alle 30 min, bei langen Zeiträumen (Uhrzeiten aus dem Text) alle 60 oder 120 min;
+  // Beschriftungen, die sich überschneiden würden, fallen weg (der Strich bleibt)
+  const lo = s.mins[0], hi = s.mins[s.mins.length - 1], spanne = hi - lo, letzt = s.mins.length - 1;
+  const schrittM = spanne > 360 ? 120 : spanne > 180 ? 60 : 30, marken = [0];
+  for (let m = Math.ceil(lo / schrittM) * schrittM; m <= hi; m += schrittM) if (m) marken.push(m);
+  const naechster = (m) => s.mins.reduce((b, v, i) => Math.abs(v - m) < Math.abs(s.mins[b] - m) ? i : b, 0);
+  const breite = $("t").clientWidth || 300, px0 = naechster(0) / letzt * breite;
+  let zuletzt = -1e9;
+  $("ticks").innerHTML = marken.sort((a, b) => a - b).map((m) => {
+    const pz = naechster(m) / letzt, px = pz * breite;
+    const mitText = m === 0 || (Math.abs(px - px0) > 46 && px - zuletzt > 34);
+    if (mitText && m !== 0) zuletzt = px;
+    return `<span class="${m === 0 ? "null" : ""}" style="left:${pz * 100}%"><i></i>${!mitText ? "" : m === 0 ? "Meldung" : (m > 0 ? "+" : "−") + Math.abs(m)}</span>`;
+  }).join("");
   zumObjekt();
   $("sClose").focus();
 }

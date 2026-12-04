@@ -16,7 +16,7 @@ html,body{margin:0}
 html{touch-action:manipulation}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* Knöpfe nie als Text markieren, z. B. bei schnellem Tippen */
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
-a{color:var(--ink)} a:hover{color:var(--himmel)}
+a{color:var(--ink)} @media (hover:hover){a:hover{color:var(--himmel)}}   /* nur mit Maus: am Handy bliebe das Blau nach dem Tippen hängen */
 h1,h2,h3{font-family:var(--disp);letter-spacing:-.01em;margin:0}
 .wrap{max-width:1360px;margin:0 auto;padding:0 24px}
 

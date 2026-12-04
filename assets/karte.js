@@ -145,8 +145,8 @@ karte.on("load", () => {
   // Ausgewählter Fall: eigene Ebene über den Gruppen, damit er auch sichtbar ist, wenn er in einer Gruppe steckt
   karte.addSource("gewaehlt", { type: "geojson", data: LEER });
   karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {     // heller, breiter Ring in der Farbe des Falls
-    "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
-    "circle-stroke-width": 5, "circle-stroke-opacity": 0,
+    "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#14161B",
+    "circle-stroke-width": 2.5, "circle-stroke-opacity": 0,
     // ohne Überblenden: sonst zieht die Karte den Ring beim Neustart sichtbar von groß nach klein zusammen („Einsaugen“)
     "circle-radius-transition": { duration: 0, delay: 0 }, "circle-stroke-opacity-transition": { duration: 0, delay: 0 } } });
   karte.addLayer({ id: "gew-ring", type: "circle", source: "gewaehlt", paint: {
@@ -205,7 +205,7 @@ function markiere(f, pulsieren = true) {
     if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
     const x = Math.min((k % 1) / LAUF, 1), e = 1 - Math.pow(1 - x, 2);
     karte.setPaintProperty("gew-puls", "circle-radius", 17 + 24 * e);
-    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", x >= 1 ? 0 : 0.5 * (1 - x));
+    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", x >= 1 ? 0 : 0.9 * (1 - x));
     pulsRaf = requestAnimationFrame(schritt);
   };
   pulsRaf = requestAnimationFrame(schritt);
@@ -213,7 +213,7 @@ function markiere(f, pulsieren = true) {
 function zeige(id, fliegen) {
   const f = alle.find((x) => x.id === id); if (!f) return;
   auswahl = id;
-  markiere(f);
+  markiere(f, fliegen);   // pulsieren nur bei Auswahl aus der Liste – wer auf den Punkt tippt, weiß ja, wo er ist
   try { sessionStorage.setItem("ufoZuletzt", id); } catch {}
   const link = `fall.html?id=${encodeURIComponent(f.id)}`;
   vorladen(f.id);
