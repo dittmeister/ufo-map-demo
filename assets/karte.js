@@ -195,13 +195,14 @@ function markiere(f, pulsieren = true) {
     properties: { c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
   cancelAnimationFrame(pulsRaf);
   if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
-  const start = performance.now(), DAUER = 900, MAL = 3;      // dreimal sanft nach außen pulsieren, dann ruhig
+  // zwei Pulse: jeder entsteht unter dem weißen Kreis, läuft nach außen aus, dann kurze Pause – kein Zurückspringen
+  const start = performance.now(), DAUER = 1200, LAUF = 0.8, MAL = 2;
   const schritt = (t) => {
     const k = (t - start) / DAUER;
     if (k >= MAL) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
-    const x = k % 1;
-    karte.setPaintProperty("gew-puls", "circle-radius", 13 + 18 * x);
-    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0.7 * (1 - x));
+    const x = Math.min((k % 1) / LAUF, 1), e = 1 - Math.pow(1 - x, 3);           // weich abbremsend nach außen
+    karte.setPaintProperty("gew-puls", "circle-radius", 12 + 22 * e);
+    karte.setPaintProperty("gew-puls", "circle-stroke-opacity", x >= 1 ? 0 : 0.65 * (1 - e));
     pulsRaf = requestAnimationFrame(schritt);
   };
   pulsRaf = requestAnimationFrame(schritt);

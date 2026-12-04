@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041609">
-<link rel="stylesheet" href="assets/site.css?v=202612041609">
-<script src="assets/menue.js?v=202612041609" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041632">
+<link rel="stylesheet" href="assets/site.css?v=202612041632">
+<script src="assets/menue.js?v=202612041632" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -96,7 +96,7 @@
 .bl-pfeil{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);
   color:var(--ink);text-decoration:none;font-size:22px;line-height:1;-webkit-tap-highlight-color:transparent}
 .bl-pfeil:hover{background:var(--bg);color:var(--ink)} .bl-pfeil.aus{opacity:.3}
-@media (max-width:640px){.oben{flex-direction:column;align-items:stretch}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
+@media (max-width:640px){.oben{flex-direction:column;align-items:stretch;row-gap:16px}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
 .fall .meta{color:var(--mut);margin:0 0 22px} .fall .meta .nw{white-space:nowrap}
 .spalten{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
@@ -504,10 +504,21 @@ function vorschau(F, ziel) {
 
 $("skyHg").addEventListener("click", closeSky);
 const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lichteffekt", satellit:"Satellit", offen:"offen", sonst:"andere Ursache"};
-(async () => {
-  const id = new URLSearchParams(location.search).get("id") || "";
+// Falldaten nur einmal laden; beim Blättern wird nur der Inhalt getauscht, nicht die ganze Seite neu geladen
+const cache = {};
+const lade = (id) => cache[id] || (cache[id] = fetch("daten/fall/" + encodeURIComponent(id) + ".json").then((r) => { if (!r.ok) throw 0; return r.json(); }));
+let NAV = { vor: null, nach: null }, vzObs = null, wechselt = false;
+async function wechsel(html, r) {
+  const el = $("inhalt"), weich = r && !reduce && el.animate;
+  if (weich) await el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-r * 28}px)` }],
+                              { duration: 130, easing: "ease-in" }).finished.catch(() => {});
+  el.innerHTML = html;
+  if (r) window.scrollTo(0, 0);
+  if (weich) el.animate([{ opacity: 0, transform: `translateX(${r * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
+}
+async function zeigeFall(id, richtung = 0) {
   let F;
-  try { F = await (await fetch("daten/fall/" + encodeURIComponent(id) + ".json")).json(); }
+  try { F = Object.assign({}, await lade(id)); }
   catch { $("inhalt").innerHTML = '<p class="leer">Diesen Fall gibt es nicht. <a href="index.html">Zur Karte</a></p>'; return; }
   F.datumDE = F.datum.split("-").reverse().join(".");
   document.title = F.ort + " · UFO-Sichtungskarte";
@@ -520,7 +531,7 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
   const pfeil = (z, t, l) => z ? `<a class="bl-pfeil" href="fall.html?id=${encodeURIComponent(z)}" aria-label="${l}" data-z="${esc(z)}">${t}</a>` : `<span class="bl-pfeil aus" aria-hidden="true">${t}</span>`;
   const blaettern = pos >= 0 && folge.length > 1 ? `<nav class="blaettern" aria-label="Fälle blättern">${pfeil(vor, "‹", "Vorheriger Fall")}<span>Fall ${pos + 1} von ${folge.length} <small>im Kartenausschnitt</small></span>${pfeil(nach, "›", "Nächster Fall")}</nav>` : "";
   const sonne = st0[0], tageszeit = sonne > -2 ? "hk-tag" : sonne > -12 ? "hk-daemmerung" : "hk-nacht";
-  $("inhalt").innerHTML = `
+  const html = `
   <div class="oben"><a class="zur" href="index.html">← Zurück zur Karte</a>${blaettern}</div>
   <h1>${esc(F.ort)}</h1>
   <p class="meta">${[esc(F.land), F.datumDE, F.zeit + " Uhr (" + F.zone + ")", "Fall " + esc(F.nr)].map(t => `<span class="nw">${t}</span>`).join(" · ")}</p>
@@ -554,35 +565,77 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
       <div><dt>Zeugen</dt><dd>${esc(F.zeugen) || "–"}</dd></div><div><dt>Quelle</dt><dd>GEP e.V.</dd></div></dl></section>
    </aside>
   </div>`;
+  await wechsel(html, richtung);
   $("himmelBtn").addEventListener("click", () => openSky(F));
-  // nächsten Fall schon vorladen; Pfeiltasten am Rechner blättern
-  if (nach) fetch("daten/fall/" + encodeURIComponent(nach) + ".json").catch(() => {});
-  document.addEventListener("keydown", (e) => {
-    if ($("sky").classList.contains("on") || e.target.closest("input,textarea")) return;
-    const z = e.key === "ArrowLeft" ? vor : e.key === "ArrowRight" ? nach : null;
-    if (z) location.href = "fall.html?id=" + encodeURIComponent(z);
-  });
+  // vorherigen und nächsten Fall schon vorladen
+  NAV = { vor, nach };
+  for (const z of [vor, nach]) if (z) lade(z).catch(() => {});
   $("vorschauBtn").addEventListener("click", () => openSky(F));
   const vz = $("vorschau"); let vb = 0;
-  new ResizeObserver(() => { if (vz.clientWidth && vz.clientWidth !== vb) { vb = vz.clientWidth; vorschau(F, vz); } }).observe(vz);
+  vzObs?.disconnect();
+  vzObs = new ResizeObserver(() => { if (vz.clientWidth && vz.clientWidth !== vb) { vb = vz.clientWidth; vorschau(F, vz); } });
+  vzObs.observe(vz);
   window.FALL = F; window.dispatchEvent(new CustomEvent("fall", { detail: F }));
-})();
+}
+function blaettere(z, r) {
+  if (!z || wechselt) return;
+  wechselt = true;
+  history.pushState({ id: z }, "", "fall.html?id=" + encodeURIComponent(z));
+  zeigeFall(z, r).finally(() => { wechselt = false; });
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest(".bl-pfeil[data-z]"); if (!a) return;
+  e.preventDefault(); blaettere(a.dataset.z, a.getAttribute("aria-label") === "Nächster Fall" ? 1 : -1);
+});
+document.addEventListener("keydown", (e) => {   // Pfeiltasten am Rechner
+  if ($("sky").classList.contains("on") || e.target.closest("input,textarea,select")) return;
+  if (e.key === "ArrowLeft") blaettere(NAV.vor, -1); else if (e.key === "ArrowRight") blaettere(NAV.nach, 1);
+});
+// Wischen am Handy: nach links = nächster Fall, nach rechts = vorheriger (nicht auf Ortskarte und Himmelsbild)
+let tx = null;
+$("inhalt").addEventListener("touchstart", (e) => {
+  tx = e.touches.length === 1 && !e.target.closest(".ortkarte,.vorschau") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
+}, { passive: true });
+$("inhalt").addEventListener("touchend", (e) => {
+  if (!tx) return;
+  const t = e.changedTouches[0], dx = t.clientX - tx.x, dy = t.clientY - tx.y, ok = Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * 0.5 && e.timeStamp - tx.t < 700;
+  tx = null;
+  if (ok) blaettere(dx < 0 ? NAV.nach : NAV.vor, dx < 0 ? 1 : -1);
+}, { passive: true });
+addEventListener("popstate", () => zeigeFall(new URLSearchParams(location.search).get("id") || "", 0));
+zeigeFall(new URLSearchParams(location.search).get("id") || "");
 }
 </script>
 <script type="module">
 import * as maplibregl from "./assets/vendor/maplibre-gl.mjs";
 const STIL = "https://tiles.openfreemap.org/styles/positron";
+let karte = null, kartenEl = null, aktuell = null;
+const kreis = (F) => {   // ~4 km: Postleitzahlgebiet, kein Punkt
+  const r = 0.035, ring = [];
+  for (let i = 0; i <= 180; i++) { const w = i / 180 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } };
+};
 const ortkarte = async (F) => {
+  aktuell = F;
+  if (karte) {
+    const neu = document.getElementById("ortkarte");
+    if (neu && neu !== kartenEl) neu.replaceWith(kartenEl);
+    karte.resize(); karte.jumpTo({ center: [F.lon, F.lat], zoom: 8.3 });
+    karte.getSource("o")?.setData(kreis(F));
+    return;
+  }
   let stil = STIL;
   try { const r = await fetch(STIL, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; }
   catch { stil = { version: 8, sources: { l: { type: "geojson", data: "daten/laender.json" } }, layers: [
     { id: "hg", type: "background", paint: { "background-color": "#F1F1EC" } },
     { id: "lf", type: "fill", source: "l", paint: { "fill-color": "#E6E6E0" } },
     { id: "ll", type: "line", source: "l", paint: { "line-color": "#fff" } }] }; }
-  const m = new maplibregl.Map({ container: "ortkarte", style: stil, center: [F.lon, F.lat], zoom: 8.3, minZoom: 5, maxZoom: 12.5,
+  if (karte) return ortkarte(aktuell);
+  const m = karte = new maplibregl.Map({ container: "ortkarte", style: stil, center: [F.lon, F.lat], zoom: 8.3, minZoom: 5, maxZoom: 12.5,
     attributionControl: { compact: true }, cooperativeGestures: true });
   m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-  new ResizeObserver(() => m.resize()).observe(document.getElementById("ortkarte"));
+  kartenEl = document.getElementById("ortkarte");
+  new ResizeObserver(() => m.resize()).observe(kartenEl);
   m.on("load", () => {
     m.resize();
     for (const l of m.getStyle().layers) {   // Beschriftungen auf Deutsch
@@ -590,13 +643,13 @@ const ortkarte = async (F) => {
       const t = m.getLayoutProperty(l.id, "text-field");
       if (t && JSON.stringify(t).includes("name")) m.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name"]]);
     }
-    const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
-    for (let i = 0; i <= 180; i++) { const w = i / 180 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
-    m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
+    m.addSource("o", { type: "geojson", data: kreis(aktuell) });
+    m.jumpTo({ center: [aktuell.lon, aktuell.lat] });
     m.addLayer({ id: "of", type: "fill", source: "o", paint: { "fill-color": "#2F5BD3", "fill-opacity": 0.12 } });
     m.addLayer({ id: "ol", type: "line", source: "o", paint: { "line-color": "#2F5BD3", "line-width": 1.6 } });
   });
 };
-if (window.FALL) ortkarte(window.FALL); else window.addEventListener("fall", (e) => ortkarte(e.detail), { once: true });
+window.addEventListener("fall", (e) => ortkarte(e.detail));
+if (window.FALL) ortkarte(window.FALL);
 </script>
 </body></html>
