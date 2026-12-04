@@ -523,7 +523,6 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
       <section class="auto"><div class="band"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3 L20 18 H2 Z"/><path d="M11 9 V13"/><path d="M11 15.6 V15.7"/></svg>Automatisch erzeugter Hinweis – Achtung: keine Bewertung der GEP</div>
       <p class="erg">${F.hinweis.ergebnis === "mögliche Erklärung" ? "Mögliche Erklärung gefunden" : "Keine automatische Erklärung gefunden"}</p>
       <p class="klein">${esc(F.hinweis.einleitung)}</p><p>${esc(F.hinweis.bericht)}</p>
-      ${(F.hinweis.kandidaten || []).length ? "<p>" + F.hinweis.kandidaten.map(k => `<span class="tag himmel">${esc(k)}</span>`).join(" ") + "</p>" : ""}
       <p class="klein">${esc(F.hinweis.transparenz)}</p></section></details>` : ""}
    </div>
    <aside class="rechts">
@@ -570,7 +569,7 @@ const ortkarte = async (F) => {
       if (t && JSON.stringify(t).includes("name")) m.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name"]]);
     }
     const r = 0.035, ring = [];   // ~4 km: Postleitzahlgebiet, kein Punkt
-    for (let i = 0; i <= 48; i++) { const w = i / 48 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
+    for (let i = 0; i <= 180; i++) { const w = i / 180 * 2 * Math.PI; ring.push([F.lon + r / Math.cos(F.lat * Math.PI / 180) * Math.cos(w), F.lat + r * Math.sin(w)]); }
     m.addSource("o", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] } } });
     m.addLayer({ id: "of", type: "fill", source: "o", paint: { "fill-color": "#2F5BD3", "fill-opacity": 0.12 } });
     m.addLayer({ id: "ol", type: "line", source: "o", paint: { "line-color": "#2F5BD3", "line-width": 1.6 } });

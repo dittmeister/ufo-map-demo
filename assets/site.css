@@ -14,6 +14,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 html{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* Knöpfe nie als Text markieren, z. B. bei schnellem Tippen */
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
 a{color:var(--ink)} a:hover{color:var(--himmel)}
 h1,h2,h3{font-family:var(--disp);letter-spacing:-.01em;margin:0}
