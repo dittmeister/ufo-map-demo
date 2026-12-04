@@ -146,7 +146,9 @@ karte.on("load", () => {
   karte.addSource("gewaehlt", { type: "geojson", data: LEER });
   karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {     // heller, breiter Ring in der Farbe des Falls
     "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
-    "circle-stroke-width": 5, "circle-stroke-opacity": 0 } });
+    "circle-stroke-width": 5, "circle-stroke-opacity": 0,
+    // ohne Überblenden: sonst zieht die Karte den Ring beim Neustart sichtbar von groß nach klein zusammen („Einsaugen“)
+    "circle-radius-transition": { duration: 0, delay: 0 }, "circle-stroke-opacity-transition": { duration: 0, delay: 0 } } });
   karte.addLayer({ id: "gew-ring", type: "circle", source: "gewaehlt", paint: {
     "circle-radius": 13, "circle-color": "rgba(255,255,255,.9)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
   karte.addLayer({ id: "gew-punkt", type: "circle", source: "gewaehlt", paint: {
