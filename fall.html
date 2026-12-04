@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041632">
-<link rel="stylesheet" href="assets/site.css?v=202612041632">
-<script src="assets/menue.js?v=202612041632" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612041651">
+<link rel="stylesheet" href="assets/site.css?v=202612041651">
+<script src="assets/menue.js?v=202612041651" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -87,7 +87,8 @@
     .sky{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 64px));height:min(900px,calc(100vh - 64px));border-radius:18px;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.5)}
     .sky.on + .skyhg{display:block;position:fixed;inset:0;z-index:19;background:rgba(10,12,18,.7)}
   }
-.fall{padding-top:24px;padding-bottom:8px}
+.kopfzeile{padding-top:24px}
+.fall{padding-top:14px;padding-bottom:8px}
 .zur{font-size:13.5px;color:var(--mut);text-decoration:none}
 .oben{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 .blaettern{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink);-webkit-user-select:none;user-select:none}
@@ -96,7 +97,9 @@
 .bl-pfeil{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);
   color:var(--ink);text-decoration:none;font-size:22px;line-height:1;-webkit-tap-highlight-color:transparent}
 .bl-pfeil:hover{background:var(--bg);color:var(--ink)} .bl-pfeil.aus{opacity:.3}
-@media (max-width:640px){.oben{flex-direction:column;align-items:stretch;row-gap:16px}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
+@media (max-width:640px){.kopfzeile{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .kopfzeile:empty{display:none}
+  .oben{flex-direction:column;align-items:stretch;row-gap:16px}.blaettern{justify-content:space-between}.bl-pfeil{width:44px;height:44px}}
 .fall h1{font-size:34px;letter-spacing:-.02em;margin:14px 0 4px}
 .fall .meta{color:var(--mut);margin:0 0 22px} .fall .meta .nw{white-space:nowrap}
 .spalten{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
@@ -144,6 +147,7 @@ dt{color:var(--mut);font-size:12.5px} dd{margin:2px 0 0}
 <nav class="nav" id="nav" aria-label="Hauptmenü"><a href="index.html">Karte</a><a href="ueber.html">Über das Projekt</a><a class="melden" href="https://www.uap-research.org/ufo-uap-meldestelle/" target="_blank" rel="noopener">Sichtung melden <span aria-hidden="true">↗</span></a></nav>
 <button class="menue" id="menueKnopf" aria-label="Menü" aria-expanded="false" aria-controls="nav"><svg class="m-auf" width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16"/></svg><svg class="m-zu" width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17"/></svg></button>
 </div></header>
+<div class="wrap kopfzeile" id="kopfzeile"></div>
 <main class="wrap fall" id="inhalt"><p class="leer">Lade …</p></main>
 <p class="wrap foot">Bewertung und Fallbeschreibung: GEP e.V., UFO-Datenbank (ufo-db.com). Himmelsrechnung: eigene Berechnung mit Skyfield und JPL-Ephemeriden. Ort nur als Mittelpunkt des Postleitzahlgebiets.</p>
 <div class="sky" id="sky" role="dialog" aria-label="Himmel zur Sichtung">
@@ -508,18 +512,18 @@ const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lich
 const cache = {};
 const lade = (id) => cache[id] || (cache[id] = fetch("daten/fall/" + encodeURIComponent(id) + ".json").then((r) => { if (!r.ok) throw 0; return r.json(); }));
 let NAV = { vor: null, nach: null }, vzObs = null, wechselt = false;
-async function wechsel(html, r) {
+async function wechsel(html, r, oben) {
   const el = $("inhalt"), weich = r && !reduce && el.animate;
   if (weich) await el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-r * 28}px)` }],
                               { duration: 130, easing: "ease-in" }).finished.catch(() => {});
-  el.innerHTML = html;
+  el.innerHTML = html; $("kopfzeile").innerHTML = oben;
   if (r) window.scrollTo(0, 0);
   if (weich) el.animate([{ opacity: 0, transform: `translateX(${r * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
 }
 async function zeigeFall(id, richtung = 0) {
   let F;
   try { F = Object.assign({}, await lade(id)); }
-  catch { $("inhalt").innerHTML = '<p class="leer">Diesen Fall gibt es nicht. <a href="index.html">Zur Karte</a></p>'; return; }
+  catch { $("kopfzeile").innerHTML = ""; $("inhalt").innerHTML = '<p class="leer">Diesen Fall gibt es nicht. <a href="index.html">Zur Karte</a></p>'; return; }
   F.datumDE = F.datum.split("-").reverse().join(".");
   document.title = F.ort + " · UFO-Sichtungskarte";
   const himmel = F.kat === "himmel";
@@ -531,8 +535,9 @@ async function zeigeFall(id, richtung = 0) {
   const pfeil = (z, t, l) => z ? `<a class="bl-pfeil" href="fall.html?id=${encodeURIComponent(z)}" aria-label="${l}" data-z="${esc(z)}">${t}</a>` : `<span class="bl-pfeil aus" aria-hidden="true">${t}</span>`;
   const blaettern = pos >= 0 && folge.length > 1 ? `<nav class="blaettern" aria-label="Fälle blättern">${pfeil(vor, "‹", "Vorheriger Fall")}<span>Fall ${pos + 1} von ${folge.length} <small>im Kartenausschnitt</small></span>${pfeil(nach, "›", "Nächster Fall")}</nav>` : "";
   const sonne = st0[0], tageszeit = sonne > -2 ? "hk-tag" : sonne > -12 ? "hk-daemmerung" : "hk-nacht";
+  // Kopfzeile mit Zurück und Blättern bleibt beim Fallwechsel stehen; nur der Inhalt darunter wechselt
+  const oben = `<div class="oben"><a class="zur" href="index.html">← Zurück zur Karte</a>${blaettern}</div>`;
   const html = `
-  <div class="oben"><a class="zur" href="index.html">← Zurück zur Karte</a>${blaettern}</div>
   <h1>${esc(F.ort)}</h1>
   <p class="meta">${[esc(F.land), F.datumDE, F.zeit + " Uhr (" + F.zone + ")", "Fall " + esc(F.nr)].map(t => `<span class="nw">${t}</span>`).join(" · ")}</p>
   <div class="spalten">
@@ -565,7 +570,7 @@ async function zeigeFall(id, richtung = 0) {
       <div><dt>Zeugen</dt><dd>${esc(F.zeugen) || "–"}</dd></div><div><dt>Quelle</dt><dd>GEP e.V.</dd></div></dl></section>
    </aside>
   </div>`;
-  await wechsel(html, richtung);
+  await wechsel(html, richtung, oben);
   $("himmelBtn").addEventListener("click", () => openSky(F));
   // vorherigen und nächsten Fall schon vorladen
   NAV = { vor, nach };
