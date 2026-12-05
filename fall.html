@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612051002">
-<link rel="stylesheet" href="assets/site.css?v=202612051002">
-<script src="assets/menue.js?v=202612051002" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612051257">
+<link rel="stylesheet" href="assets/site.css?v=202612051257">
+<script src="assets/menue.js?v=202612051257" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -577,7 +577,8 @@ async function zeigeFall(id, richtung = 0) {
    <aside class="rechts">
     <section class="himmelkarte ${tageszeit}" aria-label="Himmel zur gemeldeten Zeit">
       <button class="vorschau" id="vorschauBtn" aria-label="Himmel ansehen"><canvas id="vorschau"></canvas><span>Antippen zum Umschauen</span></button>
-      <div class="hk-text"><p class="hkt">${!himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
+      <div class="hk-text"><p class="hkt">${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet. Das Bild zeigt schon jetzt, was zur gemeldeten Zeit am Himmel stand."
+        : !himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
         : F.sky.hl.length ? "Orange markiert: das von der GEP genannte Objekt." + (zuHell ? " In dieser Ansicht ist der Himmel dafür zu hell, der gestrichelte Kreis zeigt, wo es stand. In der Wirklichkeit kann das anders gewesen sein." : "") : ""}</p>
       <button class="btn" id="himmelBtn">Himmel ansehen</button></div></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>

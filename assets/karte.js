@@ -47,7 +47,8 @@ $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungek
 
 // Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
 const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">GEP-Erklärung: ${esc(f.gep)}</span>`
-  : `<span class="tag ${f.status === "ungeklaert" ? "ungeklaert" : "offen"}">GEP: ${esc(f.gep)}</span>`;
+  : f.status === "offen" ? `<span class="tag offen">Noch keine GEP-Bewertung</span>`
+  : `<span class="tag ungeklaert">GEP: ${esc(f.gep)}</span>`;
 // Eigener Zeitraum: Schieberegler mit zwei Griffen über den Jahren, dahinter Balken mit der Zahl der Fälle pro Jahr
 const jahrVon = Math.min(...alle.map((f) => +f.datum.slice(0, 4))), jahrBis = Math.max(new Date().getFullYear(), ...alle.map((f) => +f.datum.slice(0, 4)));
 const proJahr = {}; for (const f of alle) proJahr[f.datum.slice(0, 4)] = (proJahr[f.datum.slice(0, 4)] || 0) + 1;
