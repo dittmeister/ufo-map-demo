@@ -15,7 +15,7 @@ const FARBE = { ...Object.fromEntries(Object.entries(KAT).map(([k, v]) => [k, v.
 // Füllung auf der Karte: „zu wenige Angaben“ ist ein leerer Ring (weiß gefüllt, grauer Rand)
 const FUELL = { ...FARBE, wenig: "#FFFFFF" };
 const RAND = ["match", ["get", "c"], "wenig", FARBE.wenig, "#FFFFFF"], RANDBREITE = ["match", ["get", "c"], "wenig", 2.4, 1.6];
-const STATUS = { geklaert: "Erklärung der GEP", ungeklaert: "Ungeklärt laut GEP", wenig: "Zu wenige Angaben", offen: "Noch nicht bewertet" };
+const STATUS = { geklaert: "Geklärt durch die GEP", ungeklaert: "Ungeklärt laut GEP", wenig: "Zu wenige Angaben", offen: "Noch nicht bewertet" };
 const ZEIT = { 30: "letzte 30 Tage", 365: "letzte 12 Monate", 1826: "letzte 5 Jahre" };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -46,7 +46,7 @@ $("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map(
     Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}" data-name="${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
 }).join("");
 $("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i class="ring" style="border-color:${FARBE.wenig}"></i>Zu wenige Angaben</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
-  `<span class="lz">Erklärt von der GEP:</span>` + kats.map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
+  `<span class="lz">Geklärt durch die GEP:</span>` + kats.map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
 
 // Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
 const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">${f.bew === "near" ? "GEP: wahrscheinlich " : "GEP-Erklärung: "}${esc(f.gep)}</span>`
@@ -255,7 +255,7 @@ function zeige(id, fliegen) {
     if (dx || dy) karte.panBy([dx, dy], { duration: 350 });
   } else {
     if (!karte.getBounds().contains([f.x, f.y])) karte.easeTo({ center: [f.x, f.y] });
-    popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px" }).setLngLat([f.x, f.y]).setHTML(
+    popup = new maplibregl.Popup({ offset: 10, maxWidth: "280px", focusAfterOpen: false }).setLngLat([f.x, f.y]).setHTML(
       `<div class="pop"><b>${esc(f.ort)}</b><div class="m">${datum(f.datum)} · ${f.zeit} Uhr</div>${schild(f)}<br><a href="${link}">Fall ansehen →</a></div>`).addTo(karte);
     popup.on("close", () => { if (auswahl === id) abwaehlen(); });
   }
