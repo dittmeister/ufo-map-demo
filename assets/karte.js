@@ -5,14 +5,17 @@ const STIL = "https://tiles.openfreemap.org/styles/positron";
 const KAT = {
   himmel: { name: "Himmelskörper", farbe: "#6F86C8" },
   satellit: { name: "Satelliten", farbe: "#5FA39E" },
-  flug: { name: "Fluggeräte & Ballons", farbe: "#9298A3" },
+  flug: { name: "Fluggeräte & Ballons", farbe: "#C2A15A" },
   licht: { name: "Lichteffekte", farbe: "#A58DC2" },
   sonst: { name: "Sonstige Erklärungen", farbe: "#B5B5AC" },
   offen: { name: "Noch nicht bewertet", farbe: "#E07B00" },
 };
 // Farbe auf der Karte: die spannenden Fälle (ungeklärt, offen) kräftig, alle erklärten gedeckt
-const FARBE = { ...Object.fromEntries(Object.entries(KAT).map(([k, v]) => [k, v.farbe])), ungeklaert: "#D3245C" };
-const STATUS = { geklaert: "Erklärung der GEP", ungeklaert: "Ungeklärt laut GEP", offen: "Noch nicht bewertet" };
+const FARBE = { ...Object.fromEntries(Object.entries(KAT).map(([k, v]) => [k, v.farbe])), ungeklaert: "#D3245C", wenig: "#6B6E75" };
+// Füllung auf der Karte: „zu wenige Angaben“ ist ein leerer Ring (weiß gefüllt, grauer Rand)
+const FUELL = { ...FARBE, wenig: "#FFFFFF" };
+const RAND = ["match", ["get", "c"], "wenig", FARBE.wenig, "#FFFFFF"], RANDBREITE = ["match", ["get", "c"], "wenig", 2.4, 1.6];
+const STATUS = { geklaert: "Erklärung der GEP", ungeklaert: "Ungeklärt laut GEP", wenig: "Zu wenige Angaben", offen: "Noch nicht bewertet" };
 const ZEIT = { 30: "letzte 30 Tage", 365: "letzte 12 Monate", 1826: "letzte 5 Jahre" };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -23,13 +26,13 @@ const stilAnfrage = fetch(STIL, { signal: AbortSignal.timeout(5000) }).then((r) 
 const alle = await (await fetch("daten/faelle.json")).json();
 const zaehler = {};
 for (const f of alle) {
-  f.status = f.kat === "offen" ? "offen" : /ungekl|unbekannt|unidentif/i.test(f.gep) ? "ungeklaert" : "geklaert";
+  f.status = ["offen", "ungeklaert", "wenig"].includes(f.kat) ? f.kat : "geklaert";
   // gleiche PLZ = gleicher Punkt: minimal auseinanderrücken, damit beim Hineinzoomen jeder Fall einzeln anklickbar ist
   const k = f.lat + "," + f.lon, n = (zaehler[k] = (zaehler[k] || 0) + 1) - 1;
   const w = n * 2.4, r = 0.0025 * Math.sqrt(n);
   f.x = f.lon + r * Math.cos(w) * 1.6; f.y = f.lat + r * Math.sin(w);
 }
-const kats = Object.keys(KAT).filter((k) => alle.some((f) => f.kat === k));
+const kats = Object.keys(KAT).filter((k) => k !== "offen" && alle.some((f) => f.kat === k));
 let auswahl = null, popup = null;
 
 // Auswahllisten füllen
@@ -42,13 +45,14 @@ $("fErkl").innerHTML = `<option value="">Alle Erklärungen</option>` + kats.map(
   return `<optgroup label="${KAT[k].name}"><option value="k:${k}" data-name="Alle: ${KAT[k].name}">Alle: ${KAT[k].name} (${anz((f) => f.kat === k)})</option>` +
     Object.entries(werte).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<option value="g:${esc(g)}" data-name="${esc(g)}">${esc(g)} (${n})</option>`).join("") + "</optgroup>";
 }).join("");
-$("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
-  `<span class="lz">Erklärt von der GEP:</span>` + kats.filter((k) => k !== "offen").map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
+$("legende").innerHTML = `<span class="stark"><i style="background:${FARBE.ungeklaert}"></i>Ungeklärt</span><span class="stark"><i class="ring" style="border-color:${FARBE.wenig}"></i>Zu wenige Angaben</span><span class="stark"><i style="background:${FARBE.offen}"></i>Noch nicht bewertet</span>` +
+  `<span class="lz">Erklärt von der GEP:</span>` + kats.map((k) => `<span><i style="background:${KAT[k].farbe}"></i>${KAT[k].name}</span>`).join("");
 
 // Schild mit der Bewertung der GEP, in derselben Farbe wie der Punkt
-const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">GEP-Erklärung: ${esc(f.gep)}</span>`
+const schild = (f) => f.status === "geklaert" ? `<span class="tag ${f.kat}">${f.bew === "near" ? "GEP: wahrscheinlich " : "GEP-Erklärung: "}${esc(f.gep)}</span>`
   : f.status === "offen" ? `<span class="tag offen">Noch keine GEP-Bewertung</span>`
-  : `<span class="tag ungeklaert">GEP: ${esc(f.gep)}</span>`;
+  : f.status === "wenig" ? `<span class="tag wenig">GEP: zu wenige Angaben</span>`
+  : `<span class="tag ungeklaert">GEP: ungeklärt</span>`;
 // Eigener Zeitraum: Schieberegler mit zwei Griffen über den Jahren, dahinter Balken mit der Zahl der Fälle pro Jahr
 const jahrVon = Math.min(...alle.map((f) => +f.datum.slice(0, 4))), jahrBis = Math.max(new Date().getFullYear(), ...alle.map((f) => +f.datum.slice(0, 4)));
 const proJahr = {}; for (const f of alle) proJahr[f.datum.slice(0, 4)] = (proJahr[f.datum.slice(0, 4)] || 0) + 1;
@@ -109,7 +113,7 @@ function aktiveFilter() {
   $("aktiv").innerHTML = a.map(([id, t]) => `<button data-f="${id}" aria-label="Filter ${esc(t)} entfernen">${esc(t)}<span aria-hidden="true">×</span></button>`).join("");
   $("filterAuf").textContent = a.length ? `Filter (${a.length})` : "Filter";
 }
-const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => ({ type: "Feature", properties: { id: f.id, kat: f.kat, c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } })) });
+const geo = (liste) => ({ type: "FeatureCollection", features: liste.map((f) => ({ type: "Feature", properties: { id: f.id, kat: f.kat, c: f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } })) });
 
 // Karte – fällt auf einen schlichten Hintergrund zurück, wenn der Kartenserver nicht erreichbar ist
 let stil = STIL, mitText = true;
@@ -151,8 +155,8 @@ karte.on("load", () => {
   if (mitText) karte.addLayer({ id: "gruppen-zahl", type: "symbol", source: "punkte", filter: ["has", "point_count"],
     layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": "#14161B" } });
   karte.addLayer({ id: "einzel", type: "circle", source: "punkte", filter: ["!", ["has", "point_count"]], paint: {
-    "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"],
-    "circle-radius": 6.5, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.6 } });
+    "circle-color": ["match", ["get", "c"], ...Object.entries(FUELL).flat(), "#999"],
+    "circle-radius": 6.5, "circle-stroke-color": RAND, "circle-stroke-width": RANDBREITE } });
   // Ausgewählter Fall: eigene Ebene über den Gruppen, damit er auch sichtbar ist, wenn er in einer Gruppe steckt
   karte.addSource("gewaehlt", { type: "geojson", data: LEER });
   karte.addLayer({ id: "gew-puls", type: "circle", source: "gewaehlt", paint: {     // heller, breiter Ring in der Farbe des Falls
@@ -163,7 +167,8 @@ karte.on("load", () => {
   karte.addLayer({ id: "gew-ring", type: "circle", source: "gewaehlt", paint: {
     "circle-radius": 13, "circle-color": "rgba(255,255,255,.9)", "circle-stroke-color": "#14161B", "circle-stroke-width": 2.5 } });
   karte.addLayer({ id: "gew-punkt", type: "circle", source: "gewaehlt", paint: {
-    "circle-radius": 6.5, "circle-color": ["match", ["get", "c"], ...Object.entries(FARBE).flat(), "#999"] } });
+    "circle-radius": 6.5, "circle-color": ["match", ["get", "c"], ...Object.entries(FUELL).flat(), "#999"],
+    "circle-stroke-color": RAND, "circle-stroke-width": ["match", ["get", "c"], "wenig", 2.4, 0] } });
   // zuletzt angesehener Fall bleibt beim Zurückkommen markiert
   let zuletzt = null; try { zuletzt = sessionStorage.getItem("ufoZuletzt"); } catch {}
   const zf = zuletzt && alle.find((x) => x.id === zuletzt);
@@ -213,7 +218,7 @@ const LEER = { type: "FeatureCollection", features: [] };
 let pulsRaf = 0;
 function markiere(f, pulsieren = true, MAL = 2) {
   karte.getSource("gewaehlt")?.setData({ type: "FeatureCollection", features: [{ type: "Feature",
-    properties: { c: f.status === "ungeklaert" ? "ungeklaert" : f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
+    properties: { c: f.kat }, geometry: { type: "Point", coordinates: [f.x, f.y] } }] });
   cancelAnimationFrame(pulsRaf);
   if (!pulsieren || matchMedia("(prefers-reduced-motion: reduce)").matches) return karte.setPaintProperty("gew-puls", "circle-stroke-opacity", 0);
   // zwei Ringe: jeder startet direkt am Punkt, wächst nach außen und blendet dabei aus; kurze Pause, dann der nächste

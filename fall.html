@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612051257">
-<link rel="stylesheet" href="assets/site.css?v=202612051257">
-<script src="assets/menue.js?v=202612051257" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612051446">
+<link rel="stylesheet" href="assets/site.css?v=202612051446">
+<script src="assets/menue.js?v=202612051446" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -111,6 +111,12 @@
 .block h2{font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--mut)}
 .gepb h2{color:var(--gep)} .gepb .wert{font-family:var(--disp);font-size:24px;font-weight:600;margin:0 0 4px}
 .gepb p{margin:0;color:var(--mut);font-size:14px} .gepb .wert{color:var(--ink)}
+.info{display:inline-block;vertical-align:middle} .gepb .wert{position:relative}
+.info-k{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mut);background:#fff;color:var(--mut);font:600 13px/1 Georgia,serif;font-style:italic;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none}
+.info-t{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:20;width:min(340px,100%);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:10px 12px;font:400 14px/1.45 var(--sans,system-ui);color:var(--ink);text-align:left}
+.info-t small{display:block;margin-top:6px;color:var(--mut);font-size:12.5px}
+.info.offen .info-t{display:block}
+@media (hover:hover){.info:hover .info-t{display:block} .info-k:hover{border-color:var(--ink);color:var(--ink)}}
 .beschr p{font-size:16px;line-height:1.7;margin:0}
 .himmelkarte{background:#0F1526;color:#F3F1E8;border-radius:16px;padding:0;overflow:hidden;display:flex;flex-direction:column}
 .hk-text{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px} .hk-text .hkt:empty{display:none}
@@ -431,7 +437,7 @@ function openSky(F) {
   const s = F.sky; C = { ort: F.ort, datum: F.datumDE, zeit: F.zeit, meta: s.meta, steps: s.steps, mins: s.mins, extra: s.extra, iss: null };
   HL = { [F.ort]: s.hl };
   $("sOrt").textContent = F.ort; $("sMeta").textContent = `${F.datumDE}, Meldezeit ${F.zeit} ${F.zone}` + (s.hl.length ? " · orange Kreis = von der GEP genanntes Objekt" : "");
-  $("sVerdict").innerHTML = `<span class="gz"><b>Bewertung der GEP:</b> ${esc(F.gep)}</span><button class="fb" id="fbBtn" aria-expanded="false" aria-controls="skycase">Fallbeschreibung</button>`;
+  $("sVerdict").innerHTML = `<span class="gz"><b>Bewertung der GEP:</b> ${esc(gepWert(F))}</span><button class="fb" id="fbBtn" aria-expanded="false" aria-controls="skycase">Fallbeschreibung</button>`;
   let box = $("skycase");
   if (!box) { box = document.createElement("div"); box.id = "skycase"; box.className = "skycase"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Fallbeschreibung");
     $("sky").appendChild(box); }
@@ -522,6 +528,24 @@ function vorschau(F, ziel) {
 
 $("skyHg").addEventListener("click", closeSky);
 const KAT = {himmel:"Himmelskörper", flug:"Fluggerät oder Ballon", licht:"Lichteffekt", satellit:"Satellit", offen:"offen", sonst:"andere Ursache"};
+// Bewertung der GEP in Alltagssprache; das Infofenster nennt zusätzlich den Fachbegriff
+const BEWINFO = {
+  ifo: ["Die GEP hat die Ursache identifiziert.", "IFO (identifiziertes Flugobjekt)"],
+  near: ["Die GEP hält diese Ursache für wahrscheinlich, aber nicht für sicher.", "NEAR IFO"],
+  pu: ["Die GEP konnte keine gewöhnliche Ursache finden, schließt eine aber nicht aus. Der Fall weist ungewöhnliche Merkmale auf.", "Problematic UFO"],
+  gu: ["Die GEP konnte keine gewöhnliche Ursache finden. Der Fall weist mehrere ungewöhnliche Merkmale auf, eine gewöhnliche Erklärung hält sie für unwahrscheinlich.", "Good UFO"],
+  bu: ["Die GEP konnte keine gewöhnliche Ursache finden. Der Fall gilt als sehr ungewöhnlich und glaubwürdig, eine gewöhnliche Erklärung schließt die GEP aus.", "Best UFO"],
+  ud: ["Die Angaben reichen der GEP nicht für eine Bewertung.", "Ungenügende Daten"],
+  offen: ["Die GEP hat diesen Fall noch nicht abschließend bearbeitet.", ""]
+};
+function gepWert(F) {
+  const b = F.bew || "ifo";
+  return b === "near" ? "Wahrscheinlich: " + F.gep : ["pu", "gu", "bu"].includes(b) ? "Ungeklärt" : b === "ud" ? "Zu wenige Angaben" : b === "offen" ? "Noch keine Bewertung" : F.gep;
+}
+function gepInfo(F) {
+  const [t, fach] = BEWINFO[F.bew || "ifo"];
+  return `<span class="info"><button class="info-k" aria-expanded="false" aria-label="Was bedeutet das?">i</button><span class="info-t" role="tooltip">${t}${fach ? `<small>Fachbegriff der GEP: ${fach}</small>` : ""}</span></span>`;
+}
 // Falldaten nur einmal laden; beim Blättern wird nur der Inhalt getauscht, nicht die ganze Seite neu geladen
 const cache = {};
 const lade = (id) => cache[id] || (cache[id] = fetch("daten/fall/" + encodeURIComponent(id) + ".json").then((r) => { if (!r.ok) throw 0; return r.json(); }));
@@ -561,8 +585,8 @@ async function zeigeFall(id, richtung = 0) {
   <div class="spalten">
    <div class="links">
     <section class="card block gepb" aria-labelledby="h-gep"><h2 id="h-gep">Bewertung der GEP</h2>
-      <p class="wert">${esc(F.gep)}</p>
-      <p>${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet." : "Der Fall wurde von der GEP e.V. bewertet (" + (KAT[F.kat] || "andere Ursache") + ")."}</p></section>
+      <p class="wert">${esc(gepWert(F))} ${gepInfo(F)}</p>
+      <p>${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet." : ["ungeklaert", "wenig"].includes(F.kat) ? "Der Fall wurde von der GEP e.V. untersucht." : "Der Fall wurde von der GEP e.V. bewertet (" + (KAT[F.kat] || "andere Ursache") + ")."}</p></section>
     <section class="card block beschr" aria-labelledby="h-b"><h2 id="h-b">Fallbeschreibung</h2>
       <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
       ${F.text ? `<p>${esc(F.text)}</p>` : '<p style="color:var(--mut)">Für diesen Fall liegt noch keine öffentliche Beschreibung vor.</p>'}
@@ -578,15 +602,17 @@ async function zeigeFall(id, richtung = 0) {
     <section class="himmelkarte ${tageszeit}" aria-label="Himmel zur gemeldeten Zeit">
       <button class="vorschau" id="vorschauBtn" aria-label="Himmel ansehen"><canvas id="vorschau"></canvas><span>Antippen zum Umschauen</span></button>
       <div class="hk-text"><p class="hkt">${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet. Das Bild zeigt schon jetzt, was zur gemeldeten Zeit am Himmel stand."
+        : F.kat === "ungeklaert" ? "Die GEP konnte keine gewöhnliche Ursache finden. Das Bild zeigt, was zur gemeldeten Zeit am Himmel stand."
+        : F.kat === "wenig" ? "Die Angaben reichten der GEP nicht für eine Bewertung. Das Bild zeigt, was zur gemeldeten Zeit am Himmel stand."
         : !himmel ? "Die GEP hat als Erklärung kein Himmelsobjekt festgestellt, sondern: " + esc(F.gep) + ". Das Bild zeigt trotzdem, was zur gleichen Zeit am Himmel stand."
-        : F.sky.hl.length ? "Orange markiert: das von der GEP genannte Objekt." + (zuHell ? " In dieser Ansicht ist der Himmel dafür zu hell, der gestrichelte Kreis zeigt, wo es stand. In der Wirklichkeit kann das anders gewesen sein." : "") : ""}</p>
+        : F.sky.hl.length ? (F.bew === "near" ? "Orange markiert: das von der GEP als wahrscheinlich genannte Objekt." : "Orange markiert: das von der GEP genannte Objekt.") + (zuHell ? " In dieser Ansicht ist der Himmel dafür zu hell, der gestrichelte Kreis zeigt, wo es stand. In der Wirklichkeit kann das anders gewesen sein." : "") : ""}</p>
       <button class="btn" id="himmelBtn">Himmel ansehen</button></div></section>
     <section class="card ortkarte" aria-label="Ungefährer Sichtungsort"><div id="ortkarte"></div>
       <div class="t"><b>Sichtungsort</b> · ungefähr</div><div class="n">Nur das Postleitzahlgebiet, nicht der genaue Standort der Zeugen.</div></section>
     <section class="card block"><h2>Angaben</h2><dl>
       <div><dt>Ort</dt><dd>${esc(F.ort)}</dd></div><div><dt>Bundesland</dt><dd>${esc(F.land)}</dd></div>
       <div><dt>Datum</dt><dd>${F.datumDE}</dd></div><div><dt>Uhrzeit</dt><dd>${F.zeit} Uhr (${F.zone})</dd></div>
-      <div><dt>Zeugen</dt><dd>${esc(F.zeugen) || "–"}</dd></div><div><dt>Quelle</dt><dd>GEP e.V.</dd></div></dl></section>
+      <div><dt>Zeugen</dt><dd>${esc(F.zeugen) || "–"}</dd></div><div><dt>Quelle</dt><dd>GEP e.V.</dd></div>${F.erm ? `<div><dt>Ermittlungen</dt><dd>${esc(F.erm)}</dd></div>` : ""}</dl></section>
    </aside>
   </div>`;
   await wechsel(html, richtung, oben);
@@ -608,6 +634,10 @@ function blaettere(z, r) {
   zeigeFall(z, r).finally(() => { wechselt = false; });
 }
 document.addEventListener("click", (e) => {
+  // Infofenster an der GEP-Bewertung: Antippen öffnet und schließt, Tippen daneben schließt
+  const k = e.target.closest(".info-k");
+  document.querySelectorAll(".info.offen").forEach((i) => { if (!k || i !== k.parentNode) { i.classList.remove("offen"); i.firstChild.setAttribute("aria-expanded", "false"); } });
+  if (k) { const o = k.parentNode.classList.toggle("offen"); k.setAttribute("aria-expanded", o); return; }
   const a = e.target.closest(".bl-pfeil[data-z]"); if (!a) return;
   e.preventDefault(); blaettere(a.dataset.z, a.getAttribute("aria-label") === "Nächster Fall" ? 1 : -1);
 });

@@ -43,7 +43,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;cursor:pointer
 .tag{display:inline-block;font-size:12px;font-weight:500;border-radius:6px;padding:2px 8px;background:var(--soft);color:#3F434B}
 .tag.himmel{background:var(--gep-bg);color:var(--gep)}
 .tag.offen{background:#fff;color:#8A3E05;border:1px dashed var(--offen)}
-.tag.satellit{background:#E3F2F0;color:#145E5A} .tag.licht{background:#F1EAF8;color:#5E3A86} .tag.flug,.tag.sonst{background:#EEEEEB;color:#3F434B}
+.tag.satellit{background:#E3F2F0;color:#145E5A} .tag.licht{background:#F1EAF8;color:#5E3A86} .tag.flug{background:#F6EEDC;color:#6B5216} .tag.sonst{background:#EEEEEB;color:#3F434B}
+.tag.wenig{background:#fff;color:#45484E;border:1px solid #6B6E75}
 .tag.ungeklaert{background:#FBE3EA;color:#A3123F}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--ink);color:#fff;text-decoration:none;cursor:pointer}
 .btn:hover{color:#fff;background:#2A2D35}
