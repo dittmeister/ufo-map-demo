@@ -269,7 +269,8 @@ function vorladen(id) {
 }
 // Knopf sichtbar gedrückt halten, bis die Fallseite da ist; beim Zurückkommen wieder lösen
 document.addEventListener("click", (e) => { const a = e.target.closest(".fk-los,.pop a"); if (a) a.classList.add("laedt"); });
-addEventListener("pageshow", () => document.querySelectorAll(".laedt").forEach((a) => a.classList.remove("laedt")));
+// Zurück aus einem Fall: Ladezustand und Fokusrahmen des angeklickten Links zurücksetzen
+addEventListener("pageshow", () => { document.querySelectorAll(".laedt").forEach((a) => { a.classList.remove("laedt"); a.blur(); }); if (document.activeElement?.matches(".fk-los,.pop a")) document.activeElement.blur(); });
 function abwaehlen() {
   auswahl = null; cancelAnimationFrame(pulsRaf); karte.getSource("gewaehlt")?.setData(LEER);
   try { sessionStorage.removeItem("ufoZuletzt"); } catch {}
