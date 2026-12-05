@@ -121,3 +121,4 @@
   .maplibregl-ctrl-bottom-right{bottom:80px}
 }
 @media (prefers-reduced-motion:reduce){.filter,.liste,.fallkarte{transition:none}}
+.kopf .stand{font-size:13px;opacity:.85}

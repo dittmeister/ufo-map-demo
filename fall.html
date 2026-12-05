@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sichtung · UFO-Sichtungskarte</title>
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612042144">
-<link rel="stylesheet" href="assets/site.css?v=202612042144">
-<script src="assets/menue.js?v=202612042144" defer></script>
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=202612051002">
+<link rel="stylesheet" href="assets/site.css?v=202612051002">
+<script src="assets/menue.js?v=202612051002" defer></script>
 <style>  .sky .verdict .zeuge { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a3344; color: #cfd8e6; }
   .sky .verdict .zeuge span { display: block; font-size: 12px; color: #a9b4c4; }
   .sky .verdict .vbody { max-height: 38vh; overflow: auto; }
@@ -435,7 +435,7 @@ function openSky(F) {
   let box = $("skycase");
   if (!box) { box = document.createElement("div"); box.id = "skycase"; box.className = "skycase"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Fallbeschreibung");
     $("sky").appendChild(box); }
-  box.innerHTML = `<button class="x" id="fbZu" aria-label="Fallbeschreibung schließen">×</button><h3>Fallbeschreibung der GEP</h3><p>${esc(F.text)}</p>`;
+  box.innerHTML = `<button class="x" id="fbZu" aria-label="Fallbeschreibung schließen">×</button><h3>Fallbeschreibung der GEP</h3><p>${F.text ? esc(F.text) : "Für diesen Fall liegt noch keine öffentliche Beschreibung vor."}</p>`;
   box.classList.remove("on");
   const fb = (an) => { box.classList.toggle("on", an); $("fbBtn").setAttribute("aria-expanded", an); };
   $("fbBtn").addEventListener("click", () => fb(!box.classList.contains("on")));
@@ -565,14 +565,14 @@ async function zeigeFall(id, richtung = 0) {
       <p>${F.kat === "offen" ? "Die GEP hat diesen Fall noch nicht bewertet." : "Der Fall wurde von der GEP e.V. bewertet (" + (KAT[F.kat] || "andere Ursache") + ")."}</p></section>
     <section class="card block beschr" aria-labelledby="h-b"><h2 id="h-b">Fallbeschreibung</h2>
       <p style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px">Originaltext der GEP aus der UFO-Datenbank</p>
-      <p>${esc(F.text)}</p>
+      ${F.text ? `<p>${esc(F.text)}</p>` : '<p style="color:var(--mut)">Für diesen Fall liegt noch keine öffentliche Beschreibung vor.</p>'}
       ${F.medien ? '<p style="font-size:13px;color:var(--mut);margin-top:10px">Zu diesem Fall gibt es weitere Details, Fotos oder Videos im Mitgliederbereich der GEP.</p>' : ""}</section>
     ${F.hinweis ? `<details class="autod"><summary><span>Automatischer Hinweis – nur zum Vergleich</span><small><span class="auf">aufklappen</span><span class="zu">zuklappen</span></small></summary>
       <p class="vgl">Bei Fällen, die die GEP bewertet hat, wird später kein automatischer Hinweis angezeigt – dann gilt ihre Bewertung. Für offene Fälle soll er einen ersten Anhaltspunkt geben. Hier steht er nur zum Vergleich: So hätte die automatische Prüfung den Fall eingeschätzt, ohne die Bewertung der GEP zu kennen.</p>
       <section class="auto"><div class="band"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3 L20 18 H2 Z"/><path d="M11 9 V13"/><path d="M11 15.6 V15.7"/></svg>Automatisch erzeugter Hinweis – Achtung: keine Bewertung der GEP</div>
       <p class="erg">${F.hinweis.ergebnis === "mögliche Erklärung" ? "Mögliche Erklärung gefunden" : "Keine automatische Erklärung gefunden"}</p>
       <p class="klein">${esc(F.hinweis.einleitung)}</p><p>${esc(F.hinweis.bericht)}</p>
-      <p class="klein">${esc(F.hinweis.transparenz)}</p></section></details>` : ""}
+      <p class="klein">${esc(F.hinweis.transparenz)}</p></section></details>` : (F.text ? "" : '<p class="klein" style="color:var(--mut)">Ohne Beschreibung ist kein automatischer Hinweis möglich.</p>')}
    </div>
    <aside class="rechts">
     <section class="himmelkarte ${tageszeit}" aria-label="Himmel zur gemeldeten Zeit">
